@@ -1,129 +1,30 @@
 {
-  "updated_at": "2026-11-27T21:50:31+00:00",
-  "today": {
-    "from": "2026-11-28",
-    "to": "2026-11-28",
-    "all": {
-      "shown": 152,
-      "dism": 68,
-      "suppr": 458,
-      "all": 0,
-      "prov": 3,
-      "model": 6,
-      "rcr": 0
-    },
-    "online": {
-      "shown": 72,
-      "dism": 38,
-      "suppr": 407,
-      "all": 0,
-      "prov": 1,
-      "model": 2,
-      "rcr": 0
-    },
-    "offline": {
-      "shown": 80,
-      "dism": 31,
-      "suppr": 51,
-      "all": 0,
-      "prov": 2,
-      "model": 4,
-      "rcr": 0
-    },
-    "prev": {
-      "shown": 4824,
-      "dism": 1758,
-      "suppr": 11946,
-      "all": 37,
-      "prov": 107,
-      "model": 302,
-      "rcr": 13
-    },
-    "brands": [
-      [
-        "camsoda",
-        2
-      ],
-      [
-        "bongacams",
-        1
-      ]
-    ],
-    "brands_model": [
-      [
-        "bongacams",
-        3
-      ],
-      [
-        "camsoda",
-        1
-      ],
-      [
-        "streamate",
-        1
-      ],
-      [
-        "stripchat",
-        1
-      ]
-    ],
-    "reasons": [
-      [
-        "session_cap",
-        276
-      ],
-      [
-        "min_gap",
-        134
-      ],
-      [
-        "weekly_cap",
-        22
-      ],
-      [
-        "converted",
-        16
-      ],
-      [
-        "quick_dismiss",
-        11
-      ]
-    ],
-    "ab": {
-      "a": {
-        "shown": 87
-      },
-      "b": {
-        "shown": 66
-      }
-    },
-    "brands_rcr": []
-  },
+  "updated_at": "2026-11-28T15:59:37+00:00",
   "yesterday": {
     "from": "2026-11-27",
     "to": "2026-11-27",
     "all": {
-      "shown": 4824,
-      "dism": 1758,
-      "suppr": 11946,
+      "shown": 4827,
+      "dism": 1760,
+      "suppr": 12085,
       "all": 37,
       "prov": 107,
       "model": 302,
       "rcr": 13
     },
     "online": {
-      "shown": 1577,
-      "dism": 689,
-      "suppr": 10564,
+      "shown": 1579,
+      "dism": 691,
+      "suppr": 10691,
       "all": 0,
       "prov": 34,
       "model": 130,
       "rcr": 0
     },
     "offline": {
-      "shown": 3247,
+      "shown": 3248,
       "dism": 1069,
-      "suppr": 1382,
+      "suppr": 1394,
       "all": 0,
       "prov": 73,
       "model": 172,
@@ -189,31 +90,31 @@
     "reasons": [
       [
         "session_cap",
-        7282
+        7322
       ],
       [
         "min_gap",
-        3837
+        3875
       ],
       [
         "weekly_cap",
-        303
+        318
       ],
       [
         "converted",
-        278
+        315
       ],
       [
         "quick_dismiss",
-        246
+        255
       ]
     ],
     "ab": {
       "b": {
-        "shown": 2414
+        "shown": 2415
       },
       "a": {
-        "shown": 2410
+        "shown": 2412
       }
     },
     "brands_rcr": [
@@ -243,27 +144,27 @@
     "from": "2026-11-21",
     "to": "2026-11-27",
     "all": {
-      "shown": 4826,
-      "dism": 1759,
-      "suppr": 11946,
+      "shown": 4829,
+      "dism": 1761,
+      "suppr": 12085,
       "all": 37,
       "prov": 107,
       "model": 302,
       "rcr": 13
     },
     "online": {
-      "shown": 1577,
-      "dism": 689,
-      "suppr": 10564,
+      "shown": 1579,
+      "dism": 691,
+      "suppr": 10691,
       "all": 0,
       "prov": 34,
       "model": 130,
       "rcr": 0
     },
     "offline": {
-      "shown": 3249,
+      "shown": 3250,
       "dism": 1070,
-      "suppr": 1382,
+      "suppr": 1394,
       "all": 0,
       "prov": 73,
       "model": 172,
@@ -329,31 +230,31 @@
     "reasons": [
       [
         "session_cap",
-        7282
+        7322
       ],
       [
         "min_gap",
-        3837
+        3875
       ],
       [
         "weekly_cap",
-        303
+        318
       ],
       [
         "converted",
-        278
+        315
       ],
       [
         "quick_dismiss",
-        246
+        255
       ]
     ],
     "ab": {
       "b": {
-        "shown": 2416
+        "shown": 2417
       },
       "a": {
-        "shown": 2410
+        "shown": 2412
       }
     },
     "brands_rcr": [
