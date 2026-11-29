@@ -84,14 +84,26 @@ def breakdown(dimension, filters, d_from, d_to, metrics=("events", "visits")):
     return out
 
 
-RCR = ["event:is:provider_clicked", "prop:surface:is:provider_recommendation_drawer"]   # = Finteza RecoClickRef
+# Outbound affiliate click fired from the drawer (per analytics-events.md: context=reco_drawer,
+# category lives in reco_category). = Finteza RecoClickRef
+RCR = ["event:is:provider_clicked", "prop:context:is:reco_drawer"]
+TRIGGER_LABELS = {
+    "exit_intent": ("уход (exit intent)", "#2a78d6"),
+    "dwell": ("долго на странице", "#1baf7a"),
+    "return_from_background": ("вернулся на вкладку", "#eda100"),
+}
 
 
-def ev_counts(d_from, d_to, extra=()):
-    """{key: events} for the six drawer events + rcr (outbound affiliate click from the drawer)."""
-    m = breakdown("event", ["event:contains:reco_drawer", *extra], d_from, d_to)
+def ev_counts(d_from, d_to, cat=None):
+    """{key: events}: six drawer events, Watch on split by target, rcr (outbound click from drawer)."""
+    c = [f"prop:category:is:{cat}"] if cat else []
+    m = breakdown("event", ["event:contains:reco_drawer", *c], d_from, d_to)
     out = {k: m.get(name, {}).get("events", 0) for k, name in EV.items()}
-    r = breakdown("event", [*RCR, *extra], d_from, d_to)
+    for key, target in (("reg", "register"), ("ppage", "provider_page")):
+        t = breakdown("event", [f"event:is:{EV['prov']}", f"prop:target:is:{target}", *c], d_from, d_to)
+        out[key] = t.get(EV["prov"], {}).get("events", 0)
+    rc = [f"prop:reco_category:is:{cat}"] if cat else []
+    r = breakdown("event", [*RCR, *rc], d_from, d_to)
     out["rcr"] = r.get("provider_clicked", {}).get("events", 0)
     return out
 
@@ -103,12 +115,16 @@ def by_prop(prop, event, d_from, d_to):
 
 def period_block(d_from, d_to, prev_from, prev_to):
     allc = ev_counts(d_from, d_to)
-    on = ev_counts(d_from, d_to, ["prop:category:is:online"])
-    off = ev_counts(d_from, d_to, ["prop:category:is:offline"])
+    on = ev_counts(d_from, d_to, "online")
+    off = ev_counts(d_from, d_to, "offline")
     prev = ev_counts(prev_from, prev_to)
     brands = by_prop("provider_slug", EV["prov"], d_from, d_to) or by_prop("provider", EV["prov"], d_from, d_to)
     brands_model = by_prop("provider_slug", EV["model"], d_from, d_to) or by_prop("provider", EV["model"], d_from, d_to)
     reasons = by_prop("reason", EV["suppr"], d_from, d_to)
+    triggers = by_prop("trigger", EV["shown"], d_from, d_to)
+    m = breakdown("prop:provider_slug", [f"event:is:{EV['prov']}", "prop:target:is:register"], d_from, d_to)
+    brands_reg = sorted(((k, v.get("events", 0)) for k, v in m.items()
+                         if k.strip() not in ("", "None", "null", "<nil>")), key=lambda x: -x[1])
     m = breakdown("prop:provider_slug", RCR, d_from, d_to)
     brands_rcr = sorted(((k, v.get("events", 0)) for k, v in m.items()
                          if k.strip() not in ("", "None", "null", "<nil>")), key=lambda x: -x[1])
@@ -118,7 +134,8 @@ def period_block(d_from, d_to, prev_from, prev_to):
             ab.setdefault(bucket, {})[k] = n
     return {"from": d_from.isoformat(), "to": d_to.isoformat(), "all": allc, "online": on,
             "offline": off, "prev": prev, "brands": brands, "brands_model": brands_model,
-            "reasons": reasons, "ab": ab, "brands_rcr": brands_rcr}
+            "reasons": reasons, "ab": ab, "brands_rcr": brands_rcr,
+            "triggers": triggers, "brands_reg": brands_reg}
 
 
 # ── memory ───────────────────────────────────────────────────────────────
@@ -135,7 +152,7 @@ def update_memory(mem, today):
     for i in range(1, 31):
         d = today - timedelta(days=i)
         iso = d.isoformat()
-        if iso in mem["days"] and "rcr" in mem["days"][iso] and i > 2:   # always refresh the last 2 days
+        if iso in mem["days"] and "reg" in mem["days"][iso] and i > 2:   # always refresh the last 2 days
             continue
         mem["days"][iso] = ev_counts(d, d)
     keep = sorted(mem["days"])[-90:]
@@ -192,12 +209,16 @@ def reco_card(title, blk):
         return (f'<tr style="border-top:.5px solid #eeeee8;"><td style="padding:4px 6px 4px 0;color:#898781;">{label}</td>'
                 f'{cells}</tr>')
 
+    lost = a["reg"] - a["rcr"]
+    lost_html = (f' · <span style="color:#e24b4a;" title="клики register без provider_clicked — баг трекинга">'
+                 f'⚠ без provider_clicked: {lost:,}</span>') if lost > 0 else ""
     return f"""<div class="card">
   <div class="lbl">RecoDrawer shown · {title}</div>
   <div class="num-sm">{a["shown"]:,}</div>
   <div class="delta" style="color:{d_col};">{d_lbl} <span style="color:#898781;font-weight:400;">к пред. периоду ({prev["shown"]:,})</span></div>
   <div class="sub">dismissed: {a["dism"]:,} ({pct(a["dism"], a["shown"])}%) · all clicked: {a["all"]:,} ({pct(a["all"], a["shown"])}%)</div>
-  <div class="sub">💰 RecoClickRef: <b style="color:#eda100;">{a["rcr"]:,}</b> ({pct(a["rcr"], a["shown"])}% от shown · {pct(a["rcr"], a["prov"])}% от Watch on)</div>
+  <div class="sub">▶ Watch on {a["prov"]:,}: → партнёр (register) <b>{a["reg"]:,}</b> · → наша стр. площадки {a["ppage"]:,}</div>
+  <div class="sub">💰 RecoClickRef: <b style="color:#eda100;">{a["rcr"]:,}</b> ({pct(a["rcr"], a["shown"])}% от shown){lost_html}</div>
   <div style="margin-top:8px;border-top:1px solid #eeeee8;padding-top:7px;">
     <table style="width:100%;border-collapse:collapse;font-size:11px;">
       <thead><tr>
@@ -210,8 +231,10 @@ def reco_card(title, blk):
         {row("dism", "dism", rate=True)}
         {row("suppr", "suppr")}
         {row("▶ Watch on", "prov", rate=True, bold=True)}
+        {row("&nbsp;&nbsp;→ партнёр", "reg", rate=True)}
+        {row("&nbsp;&nbsp;→ наша стр.", "ppage", rate=True)}
         {row("👤 модель", "model", rate=True, bold=True)}
-        {row("💰 RecoClickRef", "rcr", rate=True, bold=True) if (on["rcr"] + off["rcr"]) else ""}
+        {row("💰 RecoClickRef", "rcr", rate=True, bold=True)}
       </tbody>
     </table>
   </div>
@@ -253,10 +276,10 @@ document.addEventListener('keydown',function(e){if(e.key==='Enter')__ck();});})(
 
 def write_html(yest, week, mem):
     days = sorted(d for d, v in mem["days"].items() if any(v.values()))
-    h = {k: [mem["days"][d].get(k, 0) for d in days] for k in list(EV) + ["rcr"]}
+    h = {k: [mem["days"][d].get(k, 0) for d in days] for k in list(EV) + ["reg", "ppage", "rcr"]}
     labels = [d[5:] for d in days]
     y = yest["all"]
-    funnel_vals = [y["shown"], y["suppr"], y["dism"], y["all"], y["prov"], y["model"], y["rcr"]]
+    funnel_vals = [y["shown"], y["suppr"], y["dism"], y["all"], y["model"], y["prov"], y["reg"], y["rcr"]]
     updated = datetime.now(TZ).strftime("%d.%m.%Y %H:%M МСК")
 
     html = f"""<!DOCTYPE html>
@@ -293,8 +316,8 @@ h1{{font-size:16px;font-weight:600;}} .meta{{font-size:12px;color:#898781;}}
   <div>
     <div class="card"><div class="cl">suppressed — причины вчера ({y["suppr"]:,})</div>
       <div style="padding-top:8px;">{bars(yest["reasons"], "#e24b4a", SUPPR_LABELS)}</div></div>
-    <div class="card"><div class="cl">▶ Watch on — вчера ({y["prov"]:,})</div>
-      <div style="padding-top:8px;">{bars(yest["brands"], "#eda100")}</div></div>
+    <div class="card"><div class="cl">▶ Watch on — куда ведёт, вчера ({y["prov"]:,})</div>
+      <div style="padding-top:8px;">{bars(sorted([("→ партнёр (register)", y["reg"]), ("→ наша стр. площадки", y["ppage"])], key=lambda x: -x[1]), "#eda100")}</div></div>
   </div>
 </div>
 
@@ -312,6 +335,19 @@ h1{{font-size:16px;font-weight:600;}} .meta{{font-size:12px;color:#898781;}}
     <div style="padding-top:8px;">{bars(week["brands"], "#eda100")}</div></div>
 </div>
 
+<div class="g2">
+  <div class="card"><div class="cl">Показы по триггеру — вчера</div>
+    <div style="padding-top:8px;">{bars(yest["triggers"], "#2a78d6", TRIGGER_LABELS)}</div></div>
+  <div class="card"><div class="cl">Показы по триггеру — 7 дней</div>
+    <div style="padding-top:8px;">{bars(week["triggers"], "#2a78d6", TRIGGER_LABELS)}</div></div>
+</div>
+<div class="g2">
+  <div class="card"><div class="cl">→ партнёр (Watch on, target=register) по брендам — 7 дней ({week["all"]["reg"]:,})</div>
+    <div style="padding-top:8px;">{bars(week["brands_reg"], "#d98a00")}</div></div>
+  <div class="card"><div class="cl">▶ Watch on по брендам — вчера ({y["prov"]:,})</div>
+    <div style="padding-top:8px;">{bars(yest["brands"], "#eda100")}</div></div>
+</div>
+
 <div class="card"><div class="cl">A/B (ab_bucket) — 7 дней</div>{ab_table(week["ab"])}</div>
 
 <div class="sec">История по дням</div>
@@ -324,6 +360,7 @@ h1{{font-size:16px;font-weight:600;}} .meta{{font-size:12px;color:#898781;}}
   <div class="leg"><span><span class="dot" style="background:#1baf7a;"></span>all clicked</span>
   <span><span class="dot" style="background:#eda100;"></span>Watch on</span>
   <span><span class="dot" style="background:#4a90d9;"></span>model clicked</span>
+  <span><span class="dot" style="background:#d98a00;"></span>→ партнёр</span>
   <span><span class="dot" style="background:#c27c0e;"></span>RecoClickRef</span></div>
   <div class="cw" style="height:200px;"><canvas id="ch2"></canvas></div></div>
 
@@ -334,10 +371,10 @@ const b={{responsive:true,maintainAspectRatio:false,plugins:{{legend:{{display:f
 const xa={{grid:{{display:false}},ticks:{{color:tk,font:{{size:10}},maxTicksLimit:10,maxRotation:0}}}};
 const ya=(mx)=>({{grid:{{color:grd,lineWidth:.5}},ticks:{{color:tk,font:{{size:11}},maxTicksLimit:5}},min:0,max:mx,border:{{display:false}}}});
 const fv={json.dumps(funnel_vals)};
-new Chart(document.getElementById('cf'),{{type:'bar',data:{{labels:['shown','suppressed','dismissed','all clicked','Watch on','model clicked','RecoClickRef'],
-  datasets:[{{data:fv,backgroundColor:['#2a78d6','#888780','#eb6834','#1baf7a','#eda100','#4a90d9','#c27c0e'],borderRadius:3}}]}},
+new Chart(document.getElementById('cf'),{{type:'bar',data:{{labels:['shown','suppressed','dismissed','all clicked','model clicked','Watch on','→ партнёр','RecoClickRef'],
+  datasets:[{{data:fv,backgroundColor:['#2a78d6','#888780','#eb6834','#1baf7a','#4a90d9','#eda100','#d98a00','#c27c0e'],borderRadius:3}}]}},
   options:{{...b,indexAxis:'y',scales:{{x:ya(Math.max(...fv,1)*1.08),y:{{grid:{{display:false}},ticks:{{color:tk,font:{{size:11}}}}}}}}}}}});
-const L={json.dumps(labels)},S={json.dumps(h["shown"])},D={json.dumps(h["dism"])},A={json.dumps(h["all"])},P={json.dumps(h["prov"])},M={json.dumps(h["model"])},R={json.dumps(h["rcr"])};
+const L={json.dumps(labels)},S={json.dumps(h["shown"])},D={json.dumps(h["dism"])},A={json.dumps(h["all"])},P={json.dumps(h["prov"])},M={json.dumps(h["model"])},R={json.dumps(h["rcr"])},G={json.dumps(h["reg"])};
 const pc=a=>a.map((v,i)=>S[i]?Math.round(v/S[i]*1000)/10:0);
 new Chart(document.getElementById('ch1'),{{type:'line',data:{{labels:L,datasets:[
   {{label:'shown',data:S,borderColor:'#2a78d6',backgroundColor:'#2a78d610',fill:true,borderWidth:2,pointRadius:2,tension:.3,yAxisID:'y'}},
@@ -348,6 +385,7 @@ new Chart(document.getElementById('ch2'),{{type:'line',data:{{labels:L,datasets:
   {{label:'all clicked',data:A,borderColor:'#1baf7a',borderWidth:2,pointRadius:2,tension:.3,yAxisID:'y'}},
   {{label:'Watch on',data:P,borderColor:'#eda100',borderWidth:1.5,pointRadius:2,tension:.3,yAxisID:'y'}},
   {{label:'model clicked',data:M,borderColor:'#4a90d9',borderWidth:1.5,pointRadius:2,tension:.3,yAxisID:'y'}},
+  {{label:'→ партнёр',data:G,borderColor:'#d98a00',borderWidth:1.5,borderDash:[2,2],pointRadius:2,tension:.3,yAxisID:'y'}},
   {{label:'RecoClickRef',data:R,borderColor:'#c27c0e',borderWidth:2,pointRadius:2,tension:.3,yAxisID:'y'}},
   {{label:'all %',data:pc(A),borderColor:'#1baf7a',borderDash:[4,3],borderWidth:1,pointRadius:0,tension:.3,yAxisID:'y2'}},
   {{label:'prov %',data:pc(P),borderColor:'#eda100',borderDash:[4,3],borderWidth:1,pointRadius:0,tension:.3,yAxisID:'y2'}},
