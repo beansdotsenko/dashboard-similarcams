@@ -137,30 +137,45 @@ def grp(mem, pages, d_from, d_to, metric, locale=None):
 
 
 def page_table(mem, days, cur, prev):
+    """Pilot = English versions of the tag and platform pages (new text). RU versions and BongaCams = untouched."""
     (c0, c1), (p0, p1) = cur, prev
-    ent = "входы из поиска" if TRAFFIC != "all" else "входы"
+    ent = "входы" + (" из поиска" if TRAFFIC != "all" else "")
+
+    def cells(bases, loc, pilot, link=None):
+        e = sum(loc_sum(mem, b, c0, c1, "entries", loc) for b in bases)
+        ep = sum(loc_sum(mem, b, p0, p1, "entries", loc) for b in bases)
+        c = sum(loc_sum(mem, b, c0, c1, "clicks", loc) for b in bases)
+        cls = "tdr pil" if pilot else "tdr"
+        num_html = (f'<a href="https://similarcams.com{loc}{link}" target="_blank" rel="noopener" style="color:#0b0b0b;">'
+                    f'<b>{e:,}</b></a>') if link else f"<b>{e:,}</b>"
+        return (f'<td class="{cls}">{num_html}</td><td class="{cls}">{delta_html(e, ep)}</td>'
+                f'<td class="{cls}" style="color:#c27c0e;">{c:,}</td>')
+
+    def spark(bases, loc, color):
+        return sparkline([sum(mem["days"].get(d, {}).get(loc + b, {}).get("entries", 0) for b in bases) for d in days],
+                         color, 18, 70)
+
     body = ""
     for key, title, color, pages in GROUPS:
-        body += f'<tr><td colspan="{5 + 2 * len(LOCALES)}" class="grp" style="color:{color};">{title}</td></tr>'
-        for b in sorted(pages, key=lambda x: -loc_sum(mem, x, c0, c1, "entries")):
-            cells = ""
-            for loc, _ in LOCALES:
-                e, ep = loc_sum(mem, b, c0, c1, "entries", loc), loc_sum(mem, b, p0, p1, "entries", loc)
-                cells += (f'<td class="tdr"><a href="https://similarcams.com{loc}{b}" target="_blank" rel="noopener" '
-                          f'style="color:#0b0b0b;"><b>{e:,}</b></a></td><td class="tdr">{delta_html(e, ep)}</td>')
-            v, pv = loc_sum(mem, b, c0, c1, "visitors"), loc_sum(mem, b, c0, c1, "pageviews")
-            c, k = loc_sum(mem, b, c0, c1, "clicks"), loc_sum(mem, b, c0, c1, "cards")
-            spark = sparkline([sum(mem["days"].get(d, {}).get(p, {}).get("entries", 0) for p in paths(b)) for d in days],
-                              color, 20, 110)
-            body += (f'<tr><td class="tdl">{b}</td>{cells}<td class="tdr">{v:,}</td>'
-                     f'<td class="tdr">{pv / v if v else 0:.1f}</td><td class="tdr"><b style="color:#c27c0e;">{c:,}</b></td>'
-                     f'<td class="tdr">{k:,}</td><td class="tdr">{spark}</td></tr>')
-    head = "".join(f"<th>{name}: {ent} 7д</th><th>Δ</th>" for _, name in LOCALES)
-    return (f'<div style="overflow-x:auto;"><table class="pt"><thead><tr><th style="text-align:left;">страница</th>{head}'
-            f'<th>посетители 7д</th><th>стр/посет.</th><th>💰 клики</th><th>клики по моделям</th>'
-            f'<th>{ent} по дням</th></tr></thead><tbody>{body}</tbody></table></div>'
-            f'<div class="sub">EN = /cams/…, RU = /ru/cams/…; число входов — ссылка на страницу. '
-            f'Посетители и клики — сумма EN + RU.</div>')
+        pilot = key != "ctrl"
+        tag = ('<span class="badge">пилот: EN</span>' if pilot else '<span class="badge ctl">контроль</span>')
+        body += f'<tr><td colspan="9" class="grp" style="color:{color};">{title} {tag}</td></tr>'
+        for b in sorted(pages, key=lambda x: -loc_sum(mem, x, c0, c1, "entries", "")):
+            body += (f'<tr><td class="tdl">{b}</td>{cells([b], "", pilot, b)}{cells([b], "/ru", False, b)}'
+                     f'<td class="tdr">{spark([b], "", color if pilot else "#888780")}</td>'
+                     f'<td class="tdr">{spark([b], "/ru", "#c0bfba")}</td></tr>')
+        body += (f'<tr class="tot"><td class="tdl">Итого по группе</td>{cells(pages, "", pilot)}{cells(pages, "/ru", False)}'
+                 f'<td class="tdr">{spark(pages, "", color if pilot else "#888780")}</td>'
+                 f'<td class="tdr">{spark(pages, "/ru", "#c0bfba")}</td></tr>')
+    return (f'<div style="overflow-x:auto;"><table class="pt"><thead>'
+            f'<tr><th></th><th colspan="3" class="hpil">EN /cams/… · новый текст в пилотных группах</th>'
+            f'<th colspan="3" class="hru">RU /ru/cams/… · текст не менялся</th><th>EN по дням</th><th>RU по дням</th></tr>'
+            f'<tr><th style="text-align:left;">страница</th><th>{ent} 7д</th><th>Δ</th><th>💰 клики</th>'
+            f'<th>{ent} 7д</th><th>Δ</th><th>💰 клики</th><th></th><th></th></tr>'
+            f'</thead><tbody>{body}</tbody></table></div>'
+            f'<div class="sub"><span class="sw"></span> жёлтым — пилот: английские страницы, где поменяли текст. '
+            f'Всё остальное (RU-версии тех же страниц и BongaCams) — без изменений, для сравнения. '
+            f'Δ — к предыдущим 7 дням. Число входов — ссылка на страницу.</div>')
 
 
 def write_html(mem, yd):
@@ -190,13 +205,19 @@ body{{background:#f1efe8;color:#0b0b0b;padding:20px 24px;max-width:1150px;margin
 table{{width:100%;border-collapse:collapse;}} th{{padding:0 8px 7px;font-size:10px;font-weight:700;color:#898781;text-align:right;border-bottom:1.5px solid #d5d4cd;white-space:nowrap;}}
 .tdl{{padding:5px 8px 5px 0;font-size:11px;border-bottom:.5px solid #eeeee8;white-space:nowrap;}}
 .tdr{{padding:5px 6px;font-size:11px;text-align:right;white-space:nowrap;border-bottom:.5px solid #eeeee8;}}
-.grp{{padding:12px 0 5px;font-size:11px;font-weight:700;}} .pt{{min-width:820px;}}
+.grp{{padding:14px 0 5px;font-size:11px;font-weight:700;}} .pt{{min-width:760px;}}
+.pil{{background:#fff4cf;}} .hpil{{text-align:center;color:#8a6a00;background:#fff4cf;border-radius:6px 6px 0 0;}}
+.hru{{text-align:center;color:#898781;}} .tot td{{font-weight:700;border-bottom:1.5px solid #d5d4cd;}}
+.badge{{font-size:10px;font-weight:700;background:#fff4cf;color:#8a6a00;border-radius:5px;padding:2px 7px;margin-left:6px;}}
+.badge.ctl{{background:#eeede7;color:#6b6a66;}}
+.sw{{display:inline-block;width:10px;height:10px;background:#fff4cf;border:1px solid #e8d48f;border-radius:2px;vertical-align:middle;}}
 @media(max-width:1000px){{.g3,.g2{{grid-template-columns:1fr;}}}}
 </style>{gate_script()}</head><body>
-<div class="hdr"><h1>similarcams.com · Пилот <span style="font-weight:400;color:#898781;">новые тексты vs контроль</span></h1>
+<div class="hdr"><h1>similarcams.com · Пилот <span style="font-weight:400;color:#898781;">новые тексты (EN) vs контроль</span></h1>
 <span class="meta">обновлено: {updated} · <a href="index.html">основной дашборд</a> · <a href="compare.html">Сравнения</a> · <a href="behavior.html">Поведение</a></span></div>
-<div class="intro">29 страниц × 2 языка (EN /cams/… и RU /ru/cams/…): 17 теговых (Girls) и 8 «площадка × пол» с новыми текстами + 4 страницы BongaCams, текст которых не менялся (контрольная группа).
-Если пилотные группы растут быстрее контроля — эффект от текстов, а не от общего сезона. · {start_note} · история с {days[0] if days else "—"}</div>
+<div class="intro"><b>Пилот</b> — новые тексты только на <b>английских</b> страницах: 17 теговых (Girls) и 8 «площадка × пол».
+<b>Контроль</b> — те же страницы на русском (/ru, текст не трогали) и BongaCams (текст не менялся).
+Если пилот растёт быстрее контроля — эффект от текстов, а не от сезона. · {start_note} · история с {days[0] if days else "—"}</div>
 
 <div class="sec">По страницам · последние 7 дней ({cur[0]:%d.%m} – {cur[1]:%d.%m}) против предыдущих 7</div>
 <div class="card">{page_table(mem, days, cur, prev)}</div>
