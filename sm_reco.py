@@ -22,6 +22,8 @@ import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+from sm_main import PAGE_SFX, SRC_FILTERS, mem_path, write_page
+
 BASE = os.environ["SUPERMETRY_URL"].strip().rstrip("/") + "/api/public/v1"
 KEY = os.environ["SUPERMETRY_KEY"].strip()
 SITE = os.environ.get("SUPERMETRY_SITE_ID", "").strip()
@@ -32,7 +34,7 @@ TZ = ZoneInfo("Europe/Moscow")  # site timezone in Supermetry
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 PUBLIC = os.path.join(ROOT, "public")
-MEMORY_FILE = os.path.join(ROOT, "supermetry_memory.json")
+MEMORY_FILE = mem_path("supermetry_memory")
 
 EV = {
     "shown": "reco_drawer_shown",
@@ -61,7 +63,7 @@ def breakdown(dimension, filters, d_from, d_to, metrics=("events", "visits")):
         ("site_id", SITE), ("period", "custom"),
         ("date_from", d_from.isoformat()), ("date_to", d_to.isoformat()),
         ("dimension", dimension), ("metrics", ",".join(metrics)), ("limit", "100"),
-    ] + [("filter", f) for f in filters]
+    ] + [("filter", f) for f in [*filters, *SRC_FILTERS]]
     url = f"{BASE}/stats/breakdown?{urllib.parse.urlencode(params)}"
     req = urllib.request.Request(url, headers={
         "Authorization": f"Bearer {KEY}",
@@ -287,7 +289,7 @@ h1{{font-size:16px;font-weight:600;}} .meta{{font-size:12px;color:#898781;}}
 </style>{gate_script()}</head>
 <body>
 <div class="hdr"><h1>similarcams.com · RecoDrawer <span style="font-weight:400;color:#898781;">(Supermetry)</span></h1>
-<span class="meta">обновлено: {updated} · <a href="index.html" style="color:#2a78d6;">основной дашборд</a></span></div>
+<span class="meta">обновлено: {updated} · <a href="index.html" style="color:#2a78d6;">основной дашборд</a> · <a href="compare.html" style="color:#2a78d6;">Сравнения</a></span></div>
 
 <div class="sec">Вчера ({yest["from"]}) · 7 дней ({week["from"]} – {week["to"]})</div>
 <div class="g2">{reco_card("вчера", yest)}{reco_card("7 дней", week)}</div>
@@ -360,9 +362,7 @@ new Chart(document.getElementById('ch2'),{{type:'line',data:{{labels:L,datasets:
   options:{{...b,scales:{{x:xa,y:{{...ya(Math.max(...A,...P,...M,1)*1.2),position:'left'}},
   y2:{{...ya(Math.ceil(Math.max(...pc(A),...pc(P),...pc(M),1)*1.3)),position:'right',grid:{{display:false}},ticks:{{color:'#c0bfba',callback:v=>v+'%'}}}}}}}}}});
 </script></body></html>"""
-    os.makedirs(PUBLIC, exist_ok=True)
-    with open(os.path.join(PUBLIC, "reco.html"), "w", encoding="utf-8") as f:
-        f.write(html)
+    write_page("reco", html)
 
 
 def main():
@@ -381,7 +381,7 @@ def main():
     update_memory(mem, today)
 
     os.makedirs(PUBLIC, exist_ok=True)
-    with open(os.path.join(PUBLIC, "supermetry_reco.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(PUBLIC, f"supermetry_reco{PAGE_SFX}.json"), "w", encoding="utf-8") as f:
         json.dump({"updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                    "yesterday": yest, "week": week}, f, indent=2, ensure_ascii=False)
     write_html(yest, week, mem)
