@@ -20,10 +20,10 @@ import os
 import re
 from datetime import datetime, timedelta
 
-from sm_main import (PT_CSS, PT_JS, PUBLIC, ROOT, TZ, bars, breakdown, call, gate_script, num, pages_table, rng,
+from sm_main import (mem_path, write_page, PT_CSS, PT_JS, PUBLIC, ROOT, TZ, bars, breakdown, call, gate_script, num, pages_table, rng,
                      timeseries)
 
-MEMORY_FILE = os.path.join(ROOT, "compare_memory.json")
+MEMORY_FILE = mem_path("compare_memory")
 PAGE_F = "page:contains:/compare-cams"
 PARTNER_F = ["event:is:provider_clicked", "prop:surface:starts_with:compare_"]
 ORGANIC = "Organic Search"
@@ -213,9 +213,7 @@ new Chart(document.getElementById('ch'),{{type:'line',data:{{labels:{json.dumps(
  scales:{{x:{{grid:{{display:false}},ticks:{{color:tk,font:{{size:10}},maxTicksLimit:10,maxRotation:0}}}},
  y:{{min:0,grid:{{color:'#e1e0d9',lineWidth:.5}},ticks:{{color:tk,font:{{size:11}},maxTicksLimit:5,precision:0}},border:{{display:false}}}}}}}}}});
 </script></body></html>"""
-    os.makedirs(PUBLIC, exist_ok=True)
-    with open(os.path.join(PUBLIC, "compare.html"), "w", encoding="utf-8") as f:
-        f.write(html)
+    write_page("compare", html)
 
 
 def main():
@@ -231,4 +229,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()  
+    main()
