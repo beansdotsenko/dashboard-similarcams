@@ -165,7 +165,7 @@ table{{width:100%;border-collapse:collapse;}} th{{padding:0 8px 7px;font-size:10
 @media(max-width:800px){{.g3,.g2{{grid-template-columns:1fr;}}}}
 </style>{gate_script()}</head><body>
 <div class="hdr"><h1>similarcams.com · страницы сравнений <span style="font-weight:400;color:#898781;">(/compare-cams)</span></h1>
-<span class="meta">обновлено: {updated} · <a href="index.html">основной дашборд</a> · <a href="reco.html">RecoDrawer</a> · <a href="behavior.html">Поведение</a></span></div>
+<span class="meta">обновлено: {updated} · <a href="index.html">основной дашборд</a> · <a href="reco.html">RecoDrawer</a> · <a href="behavior.html">Поведение</a> · <a href="pilot.html">Пилот</a></span></div>
 
 <div class="g3">
   <div class="card"><div class="lbl">Посетители · 30 дней</div><div class="num">{month["total"]["visitors"]:,}</div>
