@@ -289,7 +289,7 @@ h1{{font-size:16px;font-weight:600;}} .meta{{font-size:12px;color:#898781;}}
 </style>{gate_script()}</head>
 <body>
 <div class="hdr"><h1>similarcams.com · RecoDrawer <span style="font-weight:400;color:#898781;">(Supermetry)</span></h1>
-<span class="meta">обновлено: {updated} · <a href="index.html" style="color:#2a78d6;">основной дашборд</a> · <a href="compare.html" style="color:#2a78d6;">Сравнения</a> · <a href="behavior.html" style="color:#2a78d6;">Поведение</a></span></div>
+<span class="meta">обновлено: {updated} · <a href="index.html" style="color:#2a78d6;">основной дашборд</a> · <a href="compare.html" style="color:#2a78d6;">Сравнения</a> · <a href="behavior.html" style="color:#2a78d6;">Поведение</a> · <a href="pilot.html" style="color:#2a78d6;">Пилот</a></span></div>
 
 <div class="sec">Вчера ({yest["from"]}) · 7 дней ({week["from"]} – {week["to"]})</div>
 <div class="g2">{reco_card("вчера", yest)}{reco_card("7 дней", week)}</div>
