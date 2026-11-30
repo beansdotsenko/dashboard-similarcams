@@ -76,8 +76,8 @@ EMPTY = ("", "<nil>", "None", "null", "Other")
 
 
 # ── API ──────────────────────────────────────────────────────────────────
-def call(path, params):
-    if SRC_FILTERS and path.startswith("/stats"):
+def call(path, params, all_traffic=False):
+    if SRC_FILTERS and path.startswith("/stats") and not all_traffic:
         params = {**params, "filter": list(params.get("filter") or []) + SRC_FILTERS}
     q = [("site_id", SITE)]
     for k, v in params.items():
@@ -111,9 +111,9 @@ def timeseries(d_from, d_to, interval="day", metrics="visitors,visits,pageviews"
     return data.get("rows", []) or []
 
 
-def breakdown(dimension, d_from, d_to, metrics="visitors,visits,pageviews", filters=(), limit=100):
+def breakdown(dimension, d_from, d_to, metrics="visitors,visits,pageviews", filters=(), limit=100, all_traffic=False):
     data = call("/stats/breakdown", {**rng(d_from, d_to), "dimension": dimension,
-                                     "metrics": metrics, "filter": list(filters), "limit": limit})
+                                     "metrics": metrics, "filter": list(filters), "limit": limit}, all_traffic)
     return [r for r in data.get("rows", []) or [] if str(r.get(dimension, "")).strip() not in EMPTY]
 
 
@@ -314,7 +314,7 @@ def main():
 
     # audience yesterday
     countries = [(r["country"], int(num(r["visitors"]))) for r in breakdown("country", yd, yd, "visitors", limit=10)]
-    channels = [(r["channel"], int(num(r["visitors"]))) for r in breakdown("channel", yd, yd, "visitors", limit=10)]
+    channels = [(r["channel"], int(num(r["visitors"]))) for r in breakdown("channel", yd, yd, "visitors", limit=10, all_traffic=True)]   # always all traffic
     devices = [(r["device"], int(num(r["visitors"]))) for r in breakdown("device", yd, yd, "visitors", limit=5)]
 
     # hourly yesterday
@@ -435,7 +435,7 @@ def main():
 
     top_ch = channels[0] if channels else None
     if top_ch and vis_y:
-        findings.append(("→", f"Главный канал: {top_ch[0]} ({round(top_ch[1] / vis_y * 100)}%)",
+        findings.append(("→", f"Главный канал: {top_ch[0]} ({round(top_ch[1] / (sum(v for _, v in channels) or 1) * 100)}%)",
                          " · ".join(f"{c}: {v:,}" for c, v in channels[:4]), "#898781"))
 
     if r_shown:
@@ -643,7 +643,7 @@ table{{width:100%;border-collapse:collapse;}} th{{padding:0 8px 7px;font-size:10
 </div>
 
 <div class="g2">
-  <div class="card"><div class="cl">Каналы трафика — вчера</div><div class="cw" style="height:200px;"><canvas id="cch"></canvas></div></div>
+  <div class="card"><div class="cl">Каналы трафика — вчера <span style="color:#c0bfba;">(весь трафик сайта)</span></div><div class="cw" style="height:200px;"><canvas id="cch"></canvas></div></div>
   <div class="card"><div class="cl">Устройства — вчера</div><div class="cw" style="height:200px;"><canvas id="cdev"></canvas></div></div>
 </div>
 
