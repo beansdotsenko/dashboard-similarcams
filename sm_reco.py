@@ -335,7 +335,7 @@ h1{{font-size:16px;font-weight:600;}} .meta{{font-size:12px;color:#898781;}}
 </div>
   <div class="cw" style="height:200px;"><canvas id="ch2"></canvas></div></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="chart.umd.js"></script>
 <script>
 const grd='#e1e0d9',tk='#898781';
 const b={{responsive:true,maintainAspectRatio:false,plugins:{{legend:{{display:false}},tooltip:{{mode:'index',intersect:false}}}}}};
