@@ -279,21 +279,21 @@
       "v": 2
     },
     "2026-11-28": {
-      "shown": 0,
-      "dism": 0,
-      "suppr": 0,
-      "all": 0,
+      "shown": 4167,
+      "dism": 1787,
+      "suppr": 12222,
+      "all": 41,
       "prov": 35,
-      "model": 0,
+      "model": 338,
       "v": 2
     },
     "2026-11-29": {
-      "shown": 0,
-      "dism": 0,
-      "suppr": 0,
-      "all": 0,
+      "shown": 65744,
+      "dism": 1846,
+      "suppr": 12801,
+      "all": 35,
       "prov": 31,
-      "model": 0,
+      "model": 307,
       "v": 2
     }
   }
