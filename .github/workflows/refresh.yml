@@ -28,22 +28,25 @@ jobs:
           python-version: '3.11'
 
       - name: Main dashboard (index.html)
-        run: python sm_main.py
+        run: |
+          python sm_main.py
+          TRAFFIC=all python sm_main.py
 
       - name: RecoDrawer (reco.html)
-        run: python sm_reco.py
-
-      - name: Today (today.html)
-        run: python sm_today.py
+        run: |
+          python sm_reco.py
+          TRAFFIC=all python sm_reco.py
 
       - name: Compare pages (compare.html)
-        run: python sm_compare.py
+        run: |
+          python sm_compare.py
+          TRAFFIC=all python sm_compare.py
 
       - name: Commit & push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add public/ supermetry_memory.json dashboard_memory.json compare_memory.json
+          git add public/ *memory*.json
           git diff --staged --quiet && exit 0
           git commit -m "chore: daily refresh $(date -u '+%Y-%m-%d')"
           git pull --rebase origin main
