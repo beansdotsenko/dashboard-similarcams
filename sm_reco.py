@@ -1,231 +1,391 @@
 #!/usr/bin/env python3
 """
-Compare pages dashboard (/compare-cams/...) from Supermetry -> public/compare.html
+RecoDrawer dashboard from Supermetry -> public/reco.html
 
-Three page types:
-  hub          /compare-cams/<gender>                 surface=compare_hub
-  pair         /compare-cams/<gender>/<a>-vs-<b>      surface=compare_pair
-  alternatives /compare-cams/alternatives/<brand>     surface=compare_alternatives
+Env vars (GitHub Actions secrets):
+  SUPERMETRY_URL       https://stat.similarcams.com
+  SUPERMETRY_KEY       API key, scope "Read analytics"
+  SUPERMETRY_SITE_ID   1
+  DASHBOARD_PASSWORD   optional, same password gate as index.html
 
-Events (see analytics-events.md):
-  compare_clicked     any action on a compare page (prop action)
-  provider_clicked    outbound click to a partner (surface=compare_*)
-  model_card_clicked  click on a model card (surface=compare_pair / compare_alternatives)
-
-Reuses helpers from sm_main.py. Keeps daily history in compare_memory.json
-(Supermetry keeps raw data for 30 days only).
+Writes:
+  public/reco.html          the page
+  public/supermetry_reco.json raw numbers (for debugging)
+  supermetry_memory.json    daily history (kept 90 days)
 """
 import json
 import os
-import re
-from datetime import datetime, timedelta
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
-from sm_main import (mem_path, write_page, PT_CSS, PT_JS, PUBLIC, ROOT, TZ, bars, breakdown, call, gate_script, num, pages_table, rng,
-                     timeseries)
+from sm_main import PAGE_SFX, SRC_FILTERS, mem_path, write_page
 
-MEMORY_FILE = mem_path("compare_memory")
-PAGE_F = "page:contains:/compare-cams"
-PARTNER_F = ["event:is:provider_clicked", "prop:surface:starts_with:compare_"]
-ORGANIC = "Organic Search"
+BASE = os.environ["SUPERMETRY_URL"].strip().rstrip("/") + "/api/public/v1"
+KEY = os.environ["SUPERMETRY_KEY"].strip()
+SITE = os.environ.get("SUPERMETRY_SITE_ID", "").strip()
+if not SITE.isdigit():
+    sys.exit(f"SUPERMETRY_SITE_ID must be a number like 1, got {SITE!r} (length {len(SITE)})")
+PASSWORD = os.environ.get("DASHBOARD_PASSWORD", "")
+TZ = ZoneInfo("Europe/Moscow")  # site timezone in Supermetry
 
-TYPES = [("hub", "Хаб сравнений", "compare_hub", "#2a78d6"),
-         ("pair", "Пары «X vs Y»", "compare_pair", "#1baf7a"),
-         ("alt", "Альтернативы", "compare_alternatives", "#c27c0e")]
+ROOT = os.path.dirname(os.path.abspath(__file__))
+PUBLIC = os.path.join(ROOT, "public")
+MEMORY_FILE = mem_path("supermetry_memory")
 
-ACTION_LABELS = {
-    "open_pair": "открыл пару X vs Y", "pick_provider": "выбрал площадку", "visit": "💰 ушёл к партнёру",
-    "switch_pair": "переключил пару", "provider_page": "открыл стр. площадки", "open_alternatives": "открыл альтернативы",
-    "browse": "смотреть моделей", "open_tag": "открыл тег", "open_model": "открыл модель", "open_rating": "открыл рейтинг",
-    "open_disclaimer": "открыл дисклеймер", "open_reviewer": "открыл автора", "show_more": "показать ещё",
+EV = {
+    "shown": "reco_drawer_shown",
+    "dism": "reco_drawer_dismissed",
+    "suppr": "reco_drawer_suppressed",
+    "all": "reco_drawer_all_clicked",
+    "prov": "reco_drawer_provider_clicked",
+    "model": "reco_drawer_model_clicked",
+}
+METRIC_KEYS = {"events", "visits", "visitors"}
+
+SUPPR_LABELS = {
+    "session_cap": ("лимит сессии", "#e24b4a"),
+    "min_gap": ("cooldown", "#e24b4a"),
+    "weekly_cap": ("недельный лимит", "#e24b4a"),
+    "no_providers": ("нет провайдеров", "#eb6834"),
+    "converted": ("уже перешёл", "#1baf7a"),
+    "quick_dismiss": ("быстро закрыл", "#888780"),
+    "bot": ("бот", "#888780"),
 }
 
 
-def page_type(path):
-    p = re.sub(r"^/[a-z]{2}(-[A-Za-z]{2,4})?(?=/)", "", str(path))   # strip locale: /ru, /zh-Hant
-    if "/compare-cams/alternatives" in p:
-        return "alt"
-    if "-vs-" in p:
-        return "pair"
-    return "hub"
-
-
-def unique_visitors(d_from, d_to, flt):
-    data = call("/stats/summary", {**rng(d_from, d_to), "metrics": "visitors,visits,pageviews", "filter": [flt]})
-    t = data.get("totals") or (data.get("rows") or [{}])[0]
-    return {k: int(num(t.get(k))) for k in ("visitors", "visits", "pageviews")}
-
-
-def period(d_from, d_to):
-    out = {"from": d_from.isoformat(), "to": d_to.isoformat()}
-    pages = breakdown("page", d_from, d_to, "visitors,visits,pageviews,events", [PAGE_F], 500)
-    out["pages"] = pages
-    out["total"] = unique_visitors(d_from, d_to, PAGE_F)
-    t = {k: {"visitors": 0, "pageviews": 0, "search": 0, "actions": 0, "partner": 0, "models": 0} for k, *_ in TYPES}
-    for r in pages:
-        k = page_type(r["page"])
-        t[k]["visitors"] += int(num(r.get("visitors")))
-        t[k]["pageviews"] += int(num(r.get("pageviews")))
-    entries = breakdown("entry", d_from, d_to, "visitors", ["entry:contains:/compare-cams", f"channel:is:{ORGANIC}"], 500)
-    out["search_entries"] = [(r["entry"], int(num(r.get("visitors")))) for r in entries]
-    for r in entries:
-        t[page_type(r["entry"])]["search"] += int(num(r.get("visitors")))
-    for k, _, surface, _ in TYPES:
-        ev = {r["event"]: int(num(r.get("events"))) for r in
-              breakdown("event", d_from, d_to, "events", [f"prop:surface:is:{surface}"], 20)}
-        t[k]["actions"] = ev.get("compare_clicked", 0)
-        t[k]["partner"] = ev.get("provider_clicked", 0)
-        t[k]["models"] = ev.get("model_card_clicked", 0)
-    out["types"] = t
-    out["brands"] = [(r["prop:provider_slug"], int(num(r["events"])))
-                     for r in breakdown("prop:provider_slug", d_from, d_to, "events", PARTNER_F, 30)]
-    out["partner_pages"] = [(r["page"], int(num(r["events"])))
-                            for r in breakdown("page", d_from, d_to, "events", PARTNER_F, 30)]
-    out["actions"] = [(ACTION_LABELS.get(r["prop:action"], r["prop:action"]), int(num(r["events"])))
-                      for r in breakdown("prop:action", d_from, d_to, "events", ["event:is:compare_clicked"], 30)]
+# ── API ──────────────────────────────────────────────────────────────────
+def breakdown(dimension, filters, d_from, d_to, metrics=("events", "visits")):
+    params = [
+        ("site_id", SITE), ("period", "custom"),
+        ("date_from", d_from.isoformat()), ("date_to", d_to.isoformat()),
+        ("dimension", dimension), ("metrics", ",".join(metrics)), ("limit", "100"),
+    ] + [("filter", f) for f in [*filters, *SRC_FILTERS]]
+    url = f"{BASE}/stats/breakdown?{urllib.parse.urlencode(params)}"
+    req = urllib.request.Request(url, headers={
+        "Authorization": f"Bearer {KEY}",
+        "Accept": "application/json",
+        # Cloudflare blocks the default "Python-urllib" user agent (error 1010)
+        "User-Agent": "Mozilla/5.0 (compatible; similarcams-dashboard/1.0; +https://github.com)",
+    })
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            data = json.load(r)
+    except urllib.error.HTTPError as e:
+        print(f"  ⚠ {e.code} {dimension} {filters}: {e.read().decode(errors='replace')[:300]}")
+        return {}
+    rows = data.get("rows") if isinstance(data, dict) else data
+    out = {}
+    for row in rows or []:
+        label = next((k for k in row if k not in METRIC_KEYS), None)
+        if label is not None:
+            out[str(row[label])] = {m: int(row.get(m) or 0) for m in METRIC_KEYS if m in row}
     return out
 
 
-def update_memory(d30_from, yd):
+# Click on a partner in the drawer that leads to the partner's affiliate link
+PARTNER = ["event:is:reco_drawer_provider_clicked", "prop:target:is:register"]
+TRIGGER_LABELS = {
+    "exit_intent": ("уход (exit intent)", "#2a78d6"),
+    "dwell": ("долго на странице", "#1baf7a"),
+    "return_from_background": ("вернулся на вкладку", "#eda100"),
+}
+
+
+def ev_counts(d_from, d_to, cat=None):
+    """{key: events} for the drawer events; prov = clicks to a partner's affiliate link."""
+    c = [f"prop:category:is:{cat}"] if cat else []
+    m = breakdown("event", ["event:contains:reco_drawer", *c], d_from, d_to)
+    out = {k: m.get(name, {}).get("events", 0) for k, name in EV.items()}
+    t = breakdown("event", [*PARTNER, *c], d_from, d_to)
+    out["prov"] = t.get(EV["prov"], {}).get("events", 0)
+    out["v"] = 2
+    return out
+
+
+def by_prop(prop, event, d_from, d_to, extra=()):
+    m = breakdown(f"prop:{prop}", [f"event:is:{event}", *extra], d_from, d_to)
+    return sorted(((k, v.get("events", 0)) for k, v in m.items() if k.strip() not in ("", "None", "null", "(none)", "<nil>")), key=lambda x: -x[1])
+
+
+def period_block(d_from, d_to, prev_from, prev_to):
+    allc = ev_counts(d_from, d_to)
+    on = ev_counts(d_from, d_to, "online")
+    off = ev_counts(d_from, d_to, "offline")
+    prev = ev_counts(prev_from, prev_to)
+    brands = by_prop("provider_slug", EV["prov"], d_from, d_to, PARTNER[1:])
+    brands_model = by_prop("provider_slug", EV["model"], d_from, d_to) or by_prop("provider", EV["model"], d_from, d_to)
+    reasons = by_prop("reason", EV["suppr"], d_from, d_to)
+    triggers = by_prop("trigger", EV["shown"], d_from, d_to)
+    ab = {}
+    for k in ("shown", "model", "prov", "dism"):
+        for bucket, n in by_prop("ab_bucket", EV[k], d_from, d_to, PARTNER[1:] if k == "prov" else ()):
+            ab.setdefault(bucket, {})[k] = n
+    return {"from": d_from.isoformat(), "to": d_to.isoformat(), "all": allc, "online": on,
+            "offline": off, "prev": prev, "brands": brands, "brands_model": brands_model,
+            "reasons": reasons, "ab": ab, "triggers": triggers}
+
+
+# ── memory ───────────────────────────────────────────────────────────────
+def load_memory():
     try:
         with open(MEMORY_FILE, encoding="utf-8") as f:
-            mem = json.load(f)
+            return json.load(f)
     except Exception:
-        mem = {"days": {}}
-    vis = {r["time"][:10]: int(num(r.get("visitors"))) for r in timeseries(d30_from, yd, "day", "visitors", [PAGE_F])}
-    par = {r["time"][:10]: int(num(r.get("events"))) for r in timeseries(d30_from, yd, "day", "events", PARTNER_F)}
-    act = {r["time"][:10]: int(num(r.get("events")))
-           for r in timeseries(d30_from, yd, "day", "events", ["event:is:compare_clicked"])}
-    d = d30_from
-    while d <= yd:
+        return {"days": {}}
+
+
+def update_memory(mem, today):
+    """Fill every missing full day of the last 30 (Supermetry keeps 30 days raw)."""
+    for i in range(1, 31):
+        d = today - timedelta(days=i)
         iso = d.isoformat()
-        mem["days"][iso] = {"visitors": vis.get(iso, 0), "partner": par.get(iso, 0), "actions": act.get(iso, 0)}
-        d += timedelta(days=1)
+        if iso in mem["days"] and mem["days"][iso].get("v") == 2 and i > 2:   # always refresh the last 2 days
+            continue
+        mem["days"][iso] = ev_counts(d, d)
+    keep = sorted(mem["days"])[-90:]
+    mem["days"] = {d: mem["days"][d] for d in keep}
     with open(MEMORY_FILE, "w", encoding="utf-8") as f:
         json.dump(mem, f, indent=2, ensure_ascii=False)
-    return mem
 
 
+# ── html helpers ─────────────────────────────────────────────────────────
 def pct(a, b):
-    return f"{a / b * 100:.1f}%" if b else "—"
+    return round(a / b * 100, 1) if b else 0.0
 
 
-def type_table(p):
-    t = p["types"]
-    tot = {m: sum(t[k][m] for k, *_ in TYPES) for m in ("visitors", "pageviews", "search", "actions", "partner", "models")}
-    rows = [("Посетители", "visitors", True), ("Просмотры", "pageviews", False), ("Входы из поиска", "search", False),
-            ("Действия (compare_clicked)", "actions", False), ("Клики по моделям", "models", False),
-            ("💰 Клики на партнёров", "partner", True)]
-    head = "".join(f'<th style="color:{c};">{name}</th>' for _, name, _, c in TYPES) + "<th>Всего</th>"
-    body = ""
-    for label, m, bold in rows:
-        cells = "".join(f'<td class="tdr">{"<b>" if bold else ""}{t[k][m]:,}{"</b>" if bold else ""}</td>' for k, *_ in TYPES)
-        body += f'<tr><td class="tdl">{label}</td>{cells}<td class="tdr"><b>{tot[m]:,}</b></td></tr>'
-    conv = "".join(f'<td class="tdr" style="color:#c27c0e;font-weight:600;">{pct(t[k]["partner"], t[k]["visitors"])}</td>'
-                   for k, *_ in TYPES)
-    body += (f'<tr><td class="tdl">Конверсия в партнёра</td>{conv}'
-             f'<td class="tdr" style="color:#c27c0e;font-weight:600;">{pct(tot["partner"], p["total"]["visitors"])}</td></tr>')
-    return (f'<table><thead><tr><th style="text-align:left;"></th>{head}</tr></thead><tbody>{body}</tbody></table>'
-            f'<div class="sub" style="margin-top:6px;">уникальных посетителей всех страниц сравнений: '
-            f'<b>{p["total"]["visitors"]:,}</b> (по типам сумма больше, если человек смотрел несколько типов)</div>')
+def delta_ui(a, b):
+    if not b:
+        return "—", "#898781"
+    d = round((a - b) / b * 100, 1)
+    if abs(d) < 0.05:
+        return "— 0%", "#898781"
+    return (f"↑ +{d:.1f}%", "#1baf7a") if d > 0 else (f"↓ {d:.1f}%", "#e24b4a")
 
 
-def write_html(yest, week, month, mem):
+def bars(rows, color, labels=None, max_rows=10):
+    if not rows:
+        return '<span style="font-size:11px;color:#898781;">нет данных</span>'
+    top = rows[0][1] or 1
+    total = sum(v for _, v in rows) or 1
+    html = ""
+    for name, v in rows[:max_rows]:
+        lab, col = (labels or {}).get(name, (name, color))
+        html += (
+            f'<div style="display:flex;align-items:center;gap:7px;margin-bottom:6px;">'
+            f'<span style="width:96px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0;" title="{name}">{lab}</span>'
+            f'<div style="flex:1;background:#f0efe8;border-radius:3px;height:6px;">'
+            f'<div style="width:{round(v / top * 100)}%;height:100%;background:{col};border-radius:3px;"></div></div>'
+            f'<span style="font-size:11px;font-weight:600;width:40px;text-align:right;">{v:,}</span>'
+            f'<span style="font-size:10px;color:#898781;width:30px;text-align:right;">{round(v / total * 100)}%</span></div>'
+        )
+    return html
+
+
+def reco_card(title, blk):
+    a, on, off, prev = blk["all"], blk["online"], blk["offline"], blk["prev"]
+    d_lbl, d_col = delta_ui(a["shown"], prev["shown"])
+
+    def row(label, key, rate=False, bold=False):
+        cells = ""
+        for col in (on, off):
+            n = col[key]
+            txt = f"<b>{n:,}</b>" if bold else f"{n:,}"
+            if rate:
+                txt += f' <span style="color:#1baf7a;font-size:10px;">({pct(n, col["shown"])}%)</span>'
+            cells += f'<td style="padding:4px 6px;text-align:right;">{txt}</td>'
+        return (f'<tr style="border-top:.5px solid #eeeee8;"><td style="padding:4px 6px 4px 0;color:#898781;">{label}</td>'
+                f'{cells}</tr>')
+
+    return f"""<div class="card">
+  <div class="lbl">RecoDrawer shown · {title}</div>
+  <div class="num-sm">{a["shown"]:,}</div>
+  <div class="delta" style="color:{d_col};">{d_lbl} <span style="color:#898781;font-weight:400;">к пред. периоду ({prev["shown"]:,})</span></div>
+  <div class="sub">dismissed: {a["dism"]:,} ({pct(a["dism"], a["shown"])}%) · all clicked: {a["all"]:,} ({pct(a["all"], a["shown"])}%)</div>
+  <div class="sub">💰 клики на партнёров: <b style="color:#c27c0e;">{a["prov"]:,}</b> ({pct(a["prov"], a["shown"])}% от показов)</div>
+  <div style="margin-top:8px;border-top:1px solid #eeeee8;padding-top:7px;">
+    <table style="width:100%;border-collapse:collapse;font-size:11px;">
+      <thead><tr>
+        <th style="width:40%;"></th>
+        <th style="text-align:right;padding:0 6px 4px;color:#1baf7a;font-size:10px;">online</th>
+        <th style="text-align:right;padding:0 6px 4px;color:#898781;font-size:10px;">offline</th>
+      </tr></thead>
+      <tbody>
+        {row("shown", "shown", bold=True)}
+        {row("dism", "dism", rate=True)}
+        {row("suppr", "suppr")}
+        {row("💰 клики на партнёров", "prov", rate=True, bold=True)}
+        {row("👤 модель", "model", rate=True, bold=True)}
+      </tbody>
+    </table>
+  </div>
+</div>"""
+
+
+def ab_table(ab):
+    if not ab:
+        return '<span style="font-size:11px;color:#898781;">нет данных</span>'
+    rows = ""
+    for bucket in sorted(ab):
+        v = ab[bucket]
+        sh = v.get("shown", 0)
+        rows += (f'<tr style="border-top:.5px solid #eeeee8;"><td style="padding:5px 6px 5px 0;font-weight:600;">{bucket}</td>'
+                 f'<td style="padding:5px 6px;text-align:right;">{sh:,}</td>'
+                 f'<td style="padding:5px 6px;text-align:right;">{v.get("model", 0):,} <span style="color:#1baf7a;font-size:10px;">({pct(v.get("model", 0), sh)}%)</span></td>'
+                 f'<td style="padding:5px 6px;text-align:right;">{v.get("prov", 0):,} <span style="color:#1baf7a;font-size:10px;">({pct(v.get("prov", 0), sh)}%)</span></td>'
+                 f'<td style="padding:5px 0 5px 6px;text-align:right;">{v.get("dism", 0):,} <span style="color:#898781;font-size:10px;">({pct(v.get("dism", 0), sh)}%)</span></td></tr>')
+    th = 'style="text-align:right;padding:0 6px 4px;color:#898781;font-size:10px;"'
+    return (f'<table style="width:100%;border-collapse:collapse;font-size:11px;"><thead><tr>'
+            f'<th style="text-align:left;color:#898781;font-size:10px;">вариант</th><th {th}>shown</th><th {th}>модель</th>'
+            f'<th {th}>на партнёров</th><th {th}>dism</th></tr></thead><tbody>{rows}</tbody></table>'
+            f'<div style="font-size:10px;color:#898781;margin-top:6px;">если у кликов нет свойства ab_bucket, колонки кликов будут 0</div>')
+
+
+def gate_script():
+    if not PASSWORD:
+        return ""
+    return """<script>
+(function(){var P=%s,K='cb_auth';if(sessionStorage.getItem(K)==='1')return;
+var o=document.createElement('div');o.id='auth-overlay';
+o.style.cssText='position:fixed;inset:0;background:#f5f4ef;display:flex;align-items:center;justify-content:center;z-index:9999;';
+o.innerHTML='<div style="background:#fff;border-radius:14px;padding:32px 28px;width:300px;text-align:center;"><div style="font-size:18px;font-weight:600;margin-bottom:16px;">similarcams dashboard</div><input id="auth-pwd" type="password" placeholder="Пароль" style="width:100%%;padding:10px;border:1px solid #d5d4cd;border-radius:8px;margin-bottom:10px;"><div id="auth-err" style="font-size:11px;color:#e24b4a;min-height:16px;"></div><button onclick="__ck()" style="width:100%%;padding:10px;background:#0b0b0b;color:#fff;border:none;border-radius:8px;">Войти</button></div>';
+document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(o);});
+window.__ck=function(){if(document.getElementById('auth-pwd').value===P){sessionStorage.setItem(K,'1');o.remove();}else{document.getElementById('auth-err').textContent='Неверный пароль';}};
+document.addEventListener('keydown',function(e){if(e.key==='Enter')__ck();});})();
+</script>""" % json.dumps(PASSWORD)
+
+
+def write_html(yest, week, mem):
+    days = sorted(d for d, v in mem["days"].items() if any(v.values()))
+    h = {k: [mem["days"][d].get(k, 0) for d in days] for k in EV}
+    labels = [d[5:] for d in days]
+    y = yest["all"]
+    funnel_vals = [y["shown"], y["suppr"], y["dism"], y["all"], y["model"], y["prov"]]
     updated = datetime.now(TZ).strftime("%d.%m.%Y %H:%M МСК")
-    days = sorted(mem["days"])[-90:]
-    L = [d[5:] for d in days]
-    V = [mem["days"][d]["visitors"] for d in days]
-    A = [mem["days"][d]["actions"] for d in days]
-    P = [mem["days"][d]["partner"] for d in days]
-    w_par = sum(week["types"][k]["partner"] for k, *_ in TYPES)
-    m_par = sum(month["types"][k]["partner"] for k, *_ in TYPES)
-    m_search = sum(month["types"][k]["search"] for k, *_ in TYPES)
-    pages_html = pages_table(month["pages"], None, month["total"]["visitors"], 100, "cmp_pages")
 
     html = f"""<!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>similarcams — сравнения</title>
+<meta name="robots" content="noindex">
+<title>similarcams — RecoDrawer</title>
 <style>
 *{{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;}}
 body{{background:#f1efe8;color:#0b0b0b;padding:20px 24px;max-width:1100px;margin:0 auto;}}
-.hdr{{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:20px;flex-wrap:wrap;gap:6px;}} h1{{font-size:16px;font-weight:600;}}
-.meta{{font-size:12px;color:#898781;}} a{{color:#2a78d6;}}
+.hdr{{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:20px;}}
+h1{{font-size:16px;font-weight:600;}} .meta{{font-size:12px;color:#898781;}}
 .sec{{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#52514e;margin:26px 0 12px;padding-bottom:7px;border-bottom:1.5px solid #d5d4cd;}}
-.g3{{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:10px;}}
 .g2{{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:10px;}}
+.g3{{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:10px;}}
+@media(max-width:900px){{.g3{{grid-template-columns:1fr;}}}}
 .card{{background:#fff;border-radius:10px;border:.5px solid rgba(11,11,11,.08);padding:14px 16px;margin-bottom:10px;}}
-.g3 .card,.g2 .card{{margin-bottom:0;}}
-.lbl{{font-size:11px;color:#898781;margin-bottom:3px;}} .num{{font-size:22px;font-weight:600;}}
-.sub{{font-size:11px;color:#898781;margin-top:3px;}} .cl{{font-size:11px;color:#898781;margin-bottom:8px;}}
+.lbl{{font-size:11px;color:#898781;margin-bottom:3px;}} .num-sm{{font-size:17px;font-weight:600;}}
+.delta{{font-size:11px;font-weight:500;margin-top:2px;}} .sub{{font-size:11px;color:#898781;margin-top:2px;}}
+.cl{{font-size:11px;color:#898781;margin-bottom:6px;}} .cw{{position:relative;}}
 .leg{{display:flex;flex-wrap:wrap;gap:12px;font-size:11px;color:#52514e;margin-bottom:7px;}}
 .dot{{width:10px;height:3px;border-radius:2px;display:inline-block;vertical-align:middle;margin-right:3px;}}
-table{{width:100%;border-collapse:collapse;}} th{{padding:0 8px 7px;font-size:10px;font-weight:700;color:#898781;text-align:right;border-bottom:1.5px solid #d5d4cd;}}
-.tdl{{padding:6px 8px 6px 0;font-size:11px;color:#52514e;border-bottom:.5px solid #eeeee8;}}
-.tdr{{padding:6px 8px;font-size:11px;text-align:right;white-space:nowrap;border-bottom:.5px solid #eeeee8;}}
-{PT_CSS}
-@media(max-width:800px){{.g3,.g2{{grid-template-columns:1fr;}}}}
-</style>{gate_script()}</head><body>
-<div class="hdr"><h1>similarcams.com · страницы сравнений <span style="font-weight:400;color:#898781;">(/compare-cams)</span></h1>
-<span class="meta">обновлено: {updated} · <a href="index.html">основной дашборд</a> · <a href="reco.html">RecoDrawer</a> · <a href="behavior.html">Поведение</a> · <a href="pilot.html">Пилот</a></span></div>
+@media(max-width:640px){{.g2{{grid-template-columns:1fr;}}}}
+</style>{gate_script()}</head>
+<body>
+<div class="hdr"><h1>similarcams.com · RecoDrawer <span style="font-weight:400;color:#898781;">(Supermetry)</span></h1>
+<span class="meta">обновлено: {updated} · <a href="index.html" style="color:#2a78d6;">основной дашборд</a> · <a href="compare.html" style="color:#2a78d6;">Сравнения</a> · <a href="behavior.html" style="color:#2a78d6;">Поведение</a> · <a href="pilot.html" style="color:#2a78d6;">Пилот</a></span></div>
 
-<div class="g3">
-  <div class="card"><div class="lbl">Посетители · 30 дней</div><div class="num">{month["total"]["visitors"]:,}</div>
-    <div class="sub">7 дней: {week["total"]["visitors"]:,} · вчера: {yest["total"]["visitors"]:,}</div></div>
-  <div class="card"><div class="lbl">Входы из поиска · 30 дней</div><div class="num">{m_search:,}</div>
-    <div class="sub">люди, которые попали на сайт сразу на страницу сравнения</div></div>
-  <div class="card"><div class="lbl">💰 Клики на партнёров · 30 дней</div><div class="num" style="color:#c27c0e;">{m_par:,}</div>
-    <div class="sub">7 дней: {w_par:,} · конверсия {pct(m_par, month["total"]["visitors"])}</div></div>
-</div>
+<div class="sec">Вчера ({yest["from"]}) · 7 дней ({week["from"]} – {week["to"]})</div>
+<div class="g2">{reco_card("вчера", yest)}{reco_card("7 дней", week)}</div>
 
-<div class="sec">По типам страниц</div>
-<div class="card"><div class="cl">30 дней ({month["from"]} – {month["to"]})</div>{type_table(month)}</div>
 <div class="g2">
-  <div class="card"><div class="cl">7 дней ({week["from"]} – {week["to"]})</div>{type_table(week)}</div>
-  <div class="card"><div class="cl">Вчера ({yest["from"]})</div>{type_table(yest)}</div>
+  <div class="card"><div class="cl">RecoDrawer — воронка вчера (события)</div>
+    <div class="cw" style="height:240px;"><canvas id="cf"></canvas></div></div>
+  <div>
+    <div class="card"><div class="cl">suppressed — причины вчера ({y["suppr"]:,})</div>
+      <div style="padding-top:8px;">{bars(yest["reasons"], "#e24b4a", SUPPR_LABELS)}</div></div>
+    <div class="card"><div class="cl">💰 клики на партнёров по брендам — вчера ({y["prov"]:,})</div>
+      <div style="padding-top:8px;">{bars(yest["brands"], "#c27c0e")}</div></div>
+  </div>
 </div>
 
-<div class="sec">Куда кликают · 30 дней</div>
+
 <div class="g2">
-  <div class="card"><div class="cl">💰 Клики на партнёров по брендам</div>{bars(month["brands"], "#c27c0e")}</div>
-  <div class="card"><div class="cl">💰 С каких страниц уходят к партнёрам</div>{bars(month["partner_pages"], "#c27c0e", width=230)}</div>
+  <div class="card"><div class="cl">👤 клики по модели по брендам — 7 дней ({week["all"]["model"]:,})</div>
+    <div style="padding-top:8px;">{bars(week["brands_model"], "#4a90d9")}</div></div>
+  <div class="card"><div class="cl">💰 клики на партнёров по брендам — 7 дней ({week["all"]["prov"]:,})</div>
+    <div style="padding-top:8px;">{bars(week["brands"], "#c27c0e")}</div></div>
 </div>
+
 <div class="g2">
-  <div class="card"><div class="cl">Что нажимают (compare_clicked → action)</div>{bars(month["actions"], "#2a78d6", 15, width=150)}</div>
-  <div class="card"><div class="cl">Входы из поиска по страницам</div>{bars(month["search_entries"], "#1baf7a", 15, width=230)}</div>
+  <div class="card"><div class="cl">Показы по триггеру — вчера</div>
+    <div style="padding-top:8px;">{bars(yest["triggers"], "#2a78d6", TRIGGER_LABELS)}</div></div>
+  <div class="card"><div class="cl">Показы по триггеру — 7 дней</div>
+    <div style="padding-top:8px;">{bars(week["triggers"], "#2a78d6", TRIGGER_LABELS)}</div></div>
 </div>
 
-<div class="sec">По дням</div>
-<div class="card"><div class="leg"><span><span class="dot" style="background:#2a78d6;"></span>посетители</span>
-  <span><span class="dot" style="background:#1baf7a;"></span>действия</span>
-  <span><span class="dot" style="background:#c27c0e;"></span>клики на партнёров</span></div>
-  <div style="position:relative;height:220px;"><canvas id="ch"></canvas></div></div>
+<div class="card"><div class="cl">A/B (ab_bucket) — 7 дней</div>{ab_table(week["ab"])}</div>
 
-<div class="sec">Все страницы сравнений · 30 дней</div>
-<div class="card">{pages_html}</div>
+<div class="sec">История по дням</div>
+<div class="card"><div class="cl">Охват и закрытия</div>
+  <div class="leg"><span><span class="dot" style="background:#2a78d6;"></span>shown</span>
+  <span><span class="dot" style="background:#e24b4a;"></span>dismissed</span>
+  <span style="font-size:10px;color:#c0bfba;">— — dism % (правая ось)</span></div>
+  <div class="cw" style="height:200px;"><canvas id="ch1"></canvas></div></div>
+<div class="card"><div class="cl">Клики из drawer — кол-во (левая) + % от shown (правая, пунктир)</div>
+  <div class="leg"><span><span class="dot" style="background:#1baf7a;"></span>all clicked</span>
+  <span><span class="dot" style="background:#c27c0e;"></span>клики на партнёров</span>
+  <span><span class="dot" style="background:#4a90d9;"></span>model clicked</span>
+</div>
+  <div class="cw" style="height:200px;"><canvas id="ch2"></canvas></div></div>
 
 <script src="chart.umd.js"></script>
-<script>{PT_JS}
-const tk='#898781';
-new Chart(document.getElementById('ch'),{{type:'line',data:{{labels:{json.dumps(L)},datasets:[
- {{label:'посетители',data:{json.dumps(V)},borderColor:'#2a78d6',backgroundColor:'#2a78d610',fill:true,borderWidth:2,pointRadius:2,tension:.3}},
- {{label:'действия',data:{json.dumps(A)},borderColor:'#1baf7a',borderWidth:1.5,pointRadius:2,tension:.3}},
- {{label:'клики на партнёров',data:{json.dumps(P)},borderColor:'#c27c0e',borderWidth:2,pointRadius:3,tension:.3}}]}},
- options:{{responsive:true,maintainAspectRatio:false,plugins:{{legend:{{display:false}},tooltip:{{mode:'index',intersect:false}}}},
- scales:{{x:{{grid:{{display:false}},ticks:{{color:tk,font:{{size:10}},maxTicksLimit:10,maxRotation:0}}}},
- y:{{min:0,grid:{{color:'#e1e0d9',lineWidth:.5}},ticks:{{color:tk,font:{{size:11}},maxTicksLimit:5,precision:0}},border:{{display:false}}}}}}}}}});
+<script>
+const grd='#e1e0d9',tk='#898781';
+const b={{responsive:true,maintainAspectRatio:false,plugins:{{legend:{{display:false}},tooltip:{{mode:'index',intersect:false}}}}}};
+const xa={{grid:{{display:false}},ticks:{{color:tk,font:{{size:10}},maxTicksLimit:10,maxRotation:0}}}};
+const ya=(mx)=>({{grid:{{color:grd,lineWidth:.5}},ticks:{{color:tk,font:{{size:11}},maxTicksLimit:5}},min:0,max:mx,border:{{display:false}}}});
+const fv={json.dumps(funnel_vals)};
+new Chart(document.getElementById('cf'),{{type:'bar',data:{{labels:['shown','suppressed','dismissed','all clicked','model clicked','клики на партнёров'],
+  datasets:[{{data:fv,backgroundColor:['#2a78d6','#888780','#eb6834','#1baf7a','#4a90d9','#c27c0e'],borderRadius:3}}]}},
+  options:{{...b,indexAxis:'y',scales:{{x:ya(Math.max(...fv,1)*1.08),y:{{grid:{{display:false}},ticks:{{color:tk,font:{{size:11}}}}}}}}}}}});
+const L={json.dumps(labels)},S={json.dumps(h["shown"])},D={json.dumps(h["dism"])},A={json.dumps(h["all"])},P={json.dumps(h["prov"])},M={json.dumps(h["model"])};
+const pc=a=>a.map((v,i)=>S[i]?Math.round(v/S[i]*1000)/10:0);
+new Chart(document.getElementById('ch1'),{{type:'line',data:{{labels:L,datasets:[
+  {{label:'shown',data:S,borderColor:'#2a78d6',backgroundColor:'#2a78d610',fill:true,borderWidth:2,pointRadius:2,tension:.3,yAxisID:'y'}},
+  {{label:'dismissed',data:D,borderColor:'#e24b4a',borderWidth:1.5,pointRadius:2,tension:.3,yAxisID:'y'}},
+  {{label:'dism %',data:pc(D),borderColor:'#e24b4a',borderDash:[4,3],borderWidth:1,pointRadius:0,tension:.3,yAxisID:'y2'}}]}},
+  options:{{...b,scales:{{x:xa,y:{{...ya(Math.max(...S,1)*1.1),position:'left'}},y2:{{...ya(100),position:'right',grid:{{display:false}},ticks:{{color:'#c0bfba',callback:v=>v+'%'}}}}}}}}}});
+new Chart(document.getElementById('ch2'),{{type:'line',data:{{labels:L,datasets:[
+  {{label:'all clicked',data:A,borderColor:'#1baf7a',borderWidth:2,pointRadius:2,tension:.3,yAxisID:'y'}},
+  {{label:'на партнёров',data:P,borderColor:'#c27c0e',borderWidth:2,pointRadius:2,tension:.3,yAxisID:'y'}},
+  {{label:'model clicked',data:M,borderColor:'#4a90d9',borderWidth:1.5,pointRadius:2,tension:.3,yAxisID:'y'}},
+  {{label:'all %',data:pc(A),borderColor:'#1baf7a',borderDash:[4,3],borderWidth:1,pointRadius:0,tension:.3,yAxisID:'y2'}},
+  {{label:'партнёры %',data:pc(P),borderColor:'#c27c0e',borderDash:[4,3],borderWidth:1,pointRadius:0,tension:.3,yAxisID:'y2'}},
+  {{label:'model %',data:pc(M),borderColor:'#4a90d9',borderDash:[4,3],borderWidth:1,pointRadius:0,tension:.3,yAxisID:'y2'}}]}},
+  options:{{...b,scales:{{x:xa,y:{{...ya(Math.max(...A,...P,...M,1)*1.2),position:'left'}},
+  y2:{{...ya(Math.ceil(Math.max(...pc(A),...pc(P),...pc(M),1)*1.3)),position:'right',grid:{{display:false}},ticks:{{color:'#c0bfba',callback:v=>v+'%'}}}}}}}}}});
 </script></body></html>"""
-    write_page("compare", html)
+    write_page("reco", html)
 
 
 def main():
     today = datetime.now(TZ).date()
     yd = today - timedelta(days=1)
-    yest = period(yd, yd)
-    week = period(today - timedelta(days=7), yd)
-    month = period(today - timedelta(days=30), yd)
-    mem = update_memory(today - timedelta(days=30), yd)
-    write_html(yest, week, month, mem)
-    print(f"✓ public/compare.html  visitors 30d={month['total']['visitors']}, "
-          f"partner 30d={sum(month['types'][k]['partner'] for k, *_ in TYPES)}")
+    print(f"Today {today}, yesterday {yd}")
+
+    yest = period_block(yd, yd, yd - timedelta(days=1), yd - timedelta(days=1))
+    w_from = today - timedelta(days=7)
+    week = period_block(w_from, yd, w_from - timedelta(days=7), w_from - timedelta(days=1))
+
+    if not (yest["all"]["shown"] or week["all"]["shown"]):
+        sys.exit("No reco_drawer_shown events returned — check key, site id and event names.")
+
+    mem = load_memory()
+    update_memory(mem, today)
+
+    os.makedirs(PUBLIC, exist_ok=True)
+    with open(os.path.join(PUBLIC, f"supermetry_reco{PAGE_SFX}.json"), "w", encoding="utf-8") as f:
+        json.dump({"updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                   "yesterday": yest, "week": week}, f, indent=2, ensure_ascii=False)
+    write_html(yest, week, mem)
+    print(f"✓ public/reco.html  shown yesterday={yest['all']['shown']}, 7d={week['all']['shown']}")
 
 
 if __name__ == "__main__":
