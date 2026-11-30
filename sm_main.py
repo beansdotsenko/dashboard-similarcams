@@ -30,7 +30,45 @@ UA = "Mozilla/5.0 (compatible; similarcams-dashboard/1.0)"
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 PUBLIC = os.path.join(ROOT, "public")
-MEMORY_FILE = os.path.join(ROOT, "dashboard_memory.json")
+# Traffic mode: TRAFFIC=google (default) -> only visits from Google, pages index.html etc.;
+# TRAFFIC=all -> all traffic, pages index_all.html etc. Each mode keeps its own history file.
+TRAFFIC = os.environ.get("TRAFFIC", "google").strip().lower()
+IS_GOOGLE = TRAFFIC != "all"
+SRC_FILTERS = ["source:is:Google"] if IS_GOOGLE else []
+PAGE_SFX = "" if IS_GOOGLE else "_all"
+MEM_SFX = "_google" if IS_GOOGLE else ""
+NAV_PAGES = ("index", "reco", "compare")
+
+
+def mem_path(name):
+    return os.path.join(ROOT, f"{name}{MEM_SFX}.json")
+
+
+def nav(html, name):
+    """Point header links to pages of the same mode and add the Google / Все switch."""
+    if not IS_GOOGLE:
+        for p in NAV_PAGES:
+            html = html.replace(f'href="{p}.html"', f'href="{p}_all.html"')
+    on = "background:#0b0b0b;color:#fff;"
+    off = "background:#fff;color:#52514e;"
+    sw = ('<span style="display:inline-flex;border:1px solid #d5d4cd;border-radius:7px;overflow:hidden;'
+          'margin-right:12px;vertical-align:middle;font-size:12px;font-weight:600;">'
+          f'<a href="{name}.html" style="padding:4px 12px;text-decoration:none;{on if IS_GOOGLE else off}">Google</a>'
+          f'<a href="{name}_all.html" style="padding:4px 12px;text-decoration:none;{off if IS_GOOGLE else on}">Все</a></span>')
+    html = html.replace('<span class="meta">', '<span class="meta">' + sw, 1)
+    html = html.replace("<title>", "<title>[Google] " if IS_GOOGLE else "<title>[Все] ", 1)
+    return html
+
+
+def write_page(name, html):
+    os.makedirs(PUBLIC, exist_ok=True)
+    path = os.path.join(PUBLIC, f"{name}{PAGE_SFX}.html")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(nav(html, name))
+    return path
+
+
+MEMORY_FILE = mem_path("dashboard_memory")
 
 CLICK_EVENT = "provider_clicked"          # former Finteza ClickRef
 EXCLUDE_PAGES = ("/test", "/admin", "/cdn-cgi", "/mi-deterrence")
@@ -39,6 +77,8 @@ EMPTY = ("", "<nil>", "None", "null", "Other")
 
 # ── API ──────────────────────────────────────────────────────────────────
 def call(path, params):
+    if SRC_FILTERS and path.startswith("/stats"):
+        params = {**params, "filter": list(params.get("filter") or []) + SRC_FILTERS}
     q = [("site_id", SITE)]
     for k, v in params.items():
         for item in (v if isinstance(v, (list, tuple)) else [v]):
@@ -569,7 +609,7 @@ table{{width:100%;border-collapse:collapse;}} th{{padding:0 8px 7px;font-size:10
 @media(max-width:640px){{.g5,.g3{{grid-template-columns:1fr 1fr;}}.g2{{grid-template-columns:1fr;}}}}
 </style>{gate}</head><body>
 <div class="hdr"><h1>similarcams.com <span style="font-weight:400;color:#898781;">(Supermetry)</span></h1>
-<span class="meta">обновлено: {updated} · <a href="today.html">Сегодня →</a> · <a href="reco.html">RecoDrawer →</a> · <a href="compare.html">Сравнения →</a></span></div>
+<span class="meta">обновлено: {updated} · <a href="reco.html">RecoDrawer →</a> · <a href="compare.html">Сравнения →</a></span></div>
 
 <div class="sec">Вчера — {yl} · последний полный день</div>
 <div class="g5">{kpis}</div>
@@ -654,10 +694,7 @@ table{{width:100%;border-collapse:collapse;}} th{{padding:0 8px 7px;font-size:10
 <script>{CHART_JS}</script>
 <script>{PT_JS}</script>
 </body></html>"""
-    os.makedirs(PUBLIC, exist_ok=True)
-    with open(os.path.join(PUBLIC, "index.html"), "w", encoding="utf-8") as f:
-        f.write(html)
-    print(f"✓ public/index.html  visitors yesterday={vis_y}, ClickRef={cr_y_ev}, pages={len(pages_y)}")
+    print(f"✓ {write_page('index', html)} [{TRAFFIC}]  visitors yesterday={vis_y}, ClickRef={cr_y_ev}, pages={len(pages_y)}")
 
 
 def gate_script():
