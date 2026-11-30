@@ -689,7 +689,7 @@ table{{width:100%;border-collapse:collapse;}} th{{padding:0 8px 7px;font-size:10
 <table style="min-width:700px;"><thead><tr><th style="text-align:left;">Дата</th><th>Посет.</th><th>Визиты</th><th>Стр/в</th><th>Отказ%</th><th>CTR%</th><th>CR ev.</th><th>CR uq.</th><th>Reco</th><th style="text-align:left;">Заметка</th></tr></thead><tbody>{hist_rows}</tbody></table></div>
 <div style="margin-top:8px;font-size:11px;color:#898781;line-height:1.6;">💡 Заметка к дню — поле <code>"note"</code> в <code>dashboard_memory.json</code>. Закрепить событие — добавь в <code>"pinned"</code>: <code>{{"date": "27-11", "text": "Запущен A/B", "color": "#2a78d6"}}</code></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="chart.umd.js"></script>
 <script>const D = {json.dumps(chart_data, ensure_ascii=False)};</script>
 <script>{CHART_JS}</script>
 <script>{PT_JS}</script>
