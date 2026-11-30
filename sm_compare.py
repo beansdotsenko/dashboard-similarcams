@@ -202,7 +202,7 @@ table{{width:100%;border-collapse:collapse;}} th{{padding:0 8px 7px;font-size:10
 <div class="sec">Все страницы сравнений · 30 дней</div>
 <div class="card">{pages_html}</div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="chart.umd.js"></script>
 <script>{PT_JS}
 const tk='#898781';
 new Chart(document.getElementById('ch'),{{type:'line',data:{{labels:{json.dumps(L)},datasets:[
