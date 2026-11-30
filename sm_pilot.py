@@ -37,6 +37,12 @@ GROUPS = [
         "/cams/female/bongacams", "/cams/male/bongacams", "/cams/couple/bongacams", "/cams/trans/bongacams"]),
 ]
 METRICS = ("entries", "visitors", "pageviews", "clicks", "cards")
+# Every page is tracked in each locale: "" = English (/cams/...), "/ru" = Russian (/ru/cams/...)
+LOCALES = [("", "EN"), ("/ru", "RU")]
+
+
+def paths(base):
+    return [loc + base for loc, _ in LOCALES]
 MEMORY_FILE = mem_path("pilot_memory")
 
 
@@ -77,14 +83,17 @@ def update_memory(yd):
     first_missing = None
     d = max(DATA_START, yd - timedelta(days=29))
     while d <= yd:
-        if d.isoformat() not in days or d > yd - timedelta(days=REFRESH_DAYS):
+        have = days.get(d.isoformat(), {})
+        if any(p not in have for _, _, _, pages in GROUPS for b in pages for p in paths(b)) \
+                or d > yd - timedelta(days=REFRESH_DAYS):
             first_missing = first_missing or d
         d += timedelta(days=1)
     if first_missing:
         for _, _, _, pages in GROUPS:
-            for page in pages:
-                for iso, vals in fetch_page(page, first_missing, yd).items():
-                    days.setdefault(iso, {})[page] = vals
+            for base in pages:
+                for page in paths(base):
+                    for iso, vals in fetch_page(page, first_missing, yd).items():
+                        days.setdefault(iso, {})[page] = vals
     with open(MEMORY_FILE, "w", encoding="utf-8") as f:
         json.dump(mem, f, indent=1, ensure_ascii=False, sort_keys=True)
     return mem
@@ -117,62 +126,50 @@ def pct(a, b):
 
 
 # ── html ─────────────────────────────────────────────────────────────────
-def group_card(mem, key, title, color, pages, cur, prev):
-    (c0, c1), (p0, p1) = cur, prev
-    rows = ""
-    for m, label in (("entries", "Входы из поиска" if TRAFFIC != "all" else "Входы"), ("visitors", "Посетители"),
-                     ("clicks", "💰 Клики на партнёров"), ("cards", "Клики по моделям")):
-        a, b = group_sum(mem, pages, c0, c1, m), group_sum(mem, pages, p0, p1, m)
-        rows += (f'<tr><td class="tdl">{label}</td><td class="tdr"><b>{a:,}</b></td>'
-                 f'<td class="tdr">{b:,}</td><td class="tdr">{delta_html(a, b)}</td></tr>')
-    vis = group_sum(mem, pages, c0, c1, "visitors")
-    clk = group_sum(mem, pages, c0, c1, "clicks")
-    return (f'<div class="card" style="border-top:3px solid {color};"><div class="ct" style="color:{color};">{title}</div>'
-            f'<table><thead><tr><th style="text-align:left;"></th><th>7 дней</th><th>пред. 7</th><th>Δ</th></tr></thead>'
-            f'<tbody>{rows}</tbody></table>'
-            f'<div class="sub">конверсия посетитель → партнёр: <b>{pct(clk, vis)}</b></div></div>')
+def loc_sum(mem, base, d_from, d_to, metric, locale=None):
+    """Sum over locales of one base page; locale="" / "/ru" limits to one locale."""
+    locs = [l for l, _ in LOCALES] if locale is None else [locale]
+    return sum(page_sum(mem, l + base, d_from, d_to, metric) for l in locs)
+
+
+def grp(mem, pages, d_from, d_to, metric, locale=None):
+    return sum(loc_sum(mem, b, d_from, d_to, metric, locale) for b in pages)
 
 
 def page_table(mem, days, cur, prev):
     (c0, c1), (p0, p1) = cur, prev
+    ent = "входы из поиска" if TRAFFIC != "all" else "входы"
     body = ""
     for key, title, color, pages in GROUPS:
-        body += f'<tr><td colspan="8" class="grp" style="color:{color};">{title}</td></tr>'
-        rows = []
-        for p in pages:
-            e = page_sum(mem, p, c0, c1, "entries")
-            rows.append((e, p))
-        for e, p in sorted(rows, key=lambda x: -x[0]):
-            ep = page_sum(mem, p, p0, p1, "entries")
-            v = page_sum(mem, p, c0, c1, "visitors")
-            pv = page_sum(mem, p, c0, c1, "pageviews")
-            c = page_sum(mem, p, c0, c1, "clicks")
-            k = page_sum(mem, p, c0, c1, "cards")
-            spark = sparkline([mem["days"].get(d, {}).get(p, {}).get("entries", 0) for d in days], color, 20, 110)
-            body += (f'<tr><td class="tdl"><a href="https://similarcams.com{p}" target="_blank" rel="noopener">{p}</a></td>'
-                     f'<td class="tdr"><b>{e:,}</b></td><td class="tdr">{delta_html(e, ep)}</td>'
-                     f'<td class="tdr">{v:,}</td><td class="tdr">{pv / v if v else 0:.1f}</td>'
-                     f'<td class="tdr"><b style="color:#c27c0e;">{c:,}</b></td><td class="tdr">{k:,}</td>'
-                     f'<td class="tdr">{spark}</td></tr>')
-    ent = "входы из поиска" if TRAFFIC != "all" else "входы"
-    return (f'<div style="overflow-x:auto;"><table class="pt"><thead><tr><th style="text-align:left;">страница</th>'
-            f'<th>{ent} 7д</th><th>Δ к пред. 7д</th><th>посетители 7д</th><th>стр/посет.</th>'
-            f'<th>💰 клики</th><th>клики по моделям</th><th>{ent} по дням</th></tr></thead><tbody>{body}</tbody></table></div>')
+        body += f'<tr><td colspan="{5 + 2 * len(LOCALES)}" class="grp" style="color:{color};">{title}</td></tr>'
+        for b in sorted(pages, key=lambda x: -loc_sum(mem, x, c0, c1, "entries")):
+            cells = ""
+            for loc, _ in LOCALES:
+                e, ep = loc_sum(mem, b, c0, c1, "entries", loc), loc_sum(mem, b, p0, p1, "entries", loc)
+                cells += (f'<td class="tdr"><a href="https://similarcams.com{loc}{b}" target="_blank" rel="noopener" '
+                          f'style="color:#0b0b0b;"><b>{e:,}</b></a></td><td class="tdr">{delta_html(e, ep)}</td>')
+            v, pv = loc_sum(mem, b, c0, c1, "visitors"), loc_sum(mem, b, c0, c1, "pageviews")
+            c, k = loc_sum(mem, b, c0, c1, "clicks"), loc_sum(mem, b, c0, c1, "cards")
+            spark = sparkline([sum(mem["days"].get(d, {}).get(p, {}).get("entries", 0) for p in paths(b)) for d in days],
+                              color, 20, 110)
+            body += (f'<tr><td class="tdl">{b}</td>{cells}<td class="tdr">{v:,}</td>'
+                     f'<td class="tdr">{pv / v if v else 0:.1f}</td><td class="tdr"><b style="color:#c27c0e;">{c:,}</b></td>'
+                     f'<td class="tdr">{k:,}</td><td class="tdr">{spark}</td></tr>')
+    head = "".join(f"<th>{name}: {ent} 7д</th><th>Δ</th>" for _, name in LOCALES)
+    return (f'<div style="overflow-x:auto;"><table class="pt"><thead><tr><th style="text-align:left;">страница</th>{head}'
+            f'<th>посетители 7д</th><th>стр/посет.</th><th>💰 клики</th><th>клики по моделям</th>'
+            f'<th>{ent} по дням</th></tr></thead><tbody>{body}</tbody></table></div>'
+            f'<div class="sub">EN = /cams/…, RU = /ru/cams/…; число входов — ссылка на страницу. '
+            f'Посетители и клики — сумма EN + RU.</div>')
 
 
 def write_html(mem, yd):
     days = sorted(d for d in mem["days"] if d <= yd.isoformat())
     cur = (yd - timedelta(days=6), yd)
     prev = (yd - timedelta(days=13), yd - timedelta(days=7))
-    series = {m: {k: [sum(mem["days"][d].get(p, {}).get(m, 0) for p in pages) for d in days]
-                  for k, _, _, pages in GROUPS} for m in ("entries", "visitors", "clicks")}
     updated = datetime.now(TZ).strftime("%d.%m.%Y %H:%M МСК")
-    ent = "Входы из поиска Google" if TRAFFIC != "all" else "Входы (весь трафик)"
-    cards = "".join(group_card(mem, k, t, c, p, cur, prev) for k, t, c, p in GROUPS)
-    start_note = (f'старт пилота: <b>{PILOT_START}</b> (пунктир на графиках)' if PILOT_START
+    start_note = (f'старт пилота: <b>{PILOT_START}</b>' if PILOT_START
                   else 'дата старта пилота не задана: добавь секрет/переменную PILOT_START=ГГГГ-ММ-ДД')
-    ds = lambda m: json.dumps([{"label": t, "data": series[m][k], "color": c} for k, t, c, _ in GROUPS],   # noqa: E731
-                              ensure_ascii=False)
 
     html = f"""<!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -184,51 +181,27 @@ body{{background:#f1efe8;color:#0b0b0b;padding:20px 24px;max-width:1150px;margin
 .meta{{font-size:12px;color:#898781;}} a{{color:#2a78d6;text-decoration:none;}}
 .intro{{font-size:12px;color:#52514e;margin-bottom:18px;line-height:1.5;}}
 .sec{{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#52514e;margin:26px 0 12px;padding-bottom:7px;border-bottom:1.5px solid #d5d4cd;}}
-.g3{{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:10px;}}
+.g3{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:10px;}}
 .card{{background:#fff;border-radius:10px;border:.5px solid rgba(11,11,11,.08);padding:14px 16px;margin-bottom:10px;}}
-.g3 .card{{margin-bottom:0;}} .ct{{font-size:12px;font-weight:700;margin-bottom:8px;}}
+.g3 .card,.g2 .card{{margin-bottom:0;}} .g2{{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:10px;}} .ct{{font-size:12px;font-weight:700;margin-bottom:8px;}}
 .sub{{font-size:11px;color:#898781;margin-top:8px;}} .cl{{font-size:11px;color:#898781;margin-bottom:6px;}}
 .leg{{display:flex;flex-wrap:wrap;gap:14px;font-size:11px;color:#52514e;margin-bottom:7px;}}
 .dot{{width:10px;height:3px;border-radius:2px;display:inline-block;vertical-align:middle;margin-right:4px;}}
 table{{width:100%;border-collapse:collapse;}} th{{padding:0 8px 7px;font-size:10px;font-weight:700;color:#898781;text-align:right;border-bottom:1.5px solid #d5d4cd;white-space:nowrap;}}
 .tdl{{padding:5px 8px 5px 0;font-size:11px;border-bottom:.5px solid #eeeee8;white-space:nowrap;}}
-.tdr{{padding:5px 8px;font-size:11px;text-align:right;white-space:nowrap;border-bottom:.5px solid #eeeee8;}}
+.tdr{{padding:5px 6px;font-size:11px;text-align:right;white-space:nowrap;border-bottom:.5px solid #eeeee8;}}
 .grp{{padding:12px 0 5px;font-size:11px;font-weight:700;}} .pt{{min-width:820px;}}
-@media(max-width:900px){{.g3{{grid-template-columns:1fr;}}}}
+@media(max-width:1000px){{.g3,.g2{{grid-template-columns:1fr;}}}}
 </style>{gate_script()}</head><body>
 <div class="hdr"><h1>similarcams.com · Пилот <span style="font-weight:400;color:#898781;">новые тексты vs контроль</span></h1>
 <span class="meta">обновлено: {updated} · <a href="index.html">основной дашборд</a> · <a href="compare.html">Сравнения</a> · <a href="behavior.html">Поведение</a></span></div>
-<div class="intro">29 страниц: 17 теговых (Girls) и 8 «площадка × пол» с новыми текстами + 4 страницы BongaCams, текст которых не менялся (контрольная группа).
+<div class="intro">29 страниц × 2 языка (EN /cams/… и RU /ru/cams/…): 17 теговых (Girls) и 8 «площадка × пол» с новыми текстами + 4 страницы BongaCams, текст которых не менялся (контрольная группа).
 Если пилотные группы растут быстрее контроля — эффект от текстов, а не от общего сезона. · {start_note} · история с {days[0] if days else "—"}</div>
 
-<div class="sec">Последние 7 дней ({cur[0]:%d.%m} – {cur[1]:%d.%m}) против предыдущих 7</div>
-<div class="g3">{cards}</div>
-
-<div class="sec">По дням</div>
-<div class="card"><div class="cl">{ent}</div><div class="leg" id="leg"></div>
-  <div style="position:relative;height:240px;"><canvas id="c1"></canvas></div></div>
-<div class="card"><div class="cl">Посетители страниц</div><div style="position:relative;height:200px;"><canvas id="c2"></canvas></div></div>
-<div class="card"><div class="cl">💰 Клики на партнёров со страниц</div><div style="position:relative;height:200px;"><canvas id="c3"></canvas></div></div>
-
-<div class="sec">По страницам</div>
+<div class="sec">По страницам · последние 7 дней ({cur[0]:%d.%m} – {cur[1]:%d.%m}) против предыдущих 7</div>
 <div class="card">{page_table(mem, days, cur, prev)}</div>
 
-<script src="chart.umd.js"></script>
-<script>
-const L={json.dumps([d[5:] for d in days])}, START={json.dumps(PILOT_START[5:] if PILOT_START else "")};
-const tk='#898781';
-const startLine={{id:'start',afterDatasetsDraw(c){{const i=L.indexOf(START);if(i<0)return;const x=c.scales.x.getPixelForValue(i),a=c.chartArea,g=c.ctx;
- g.save();g.strokeStyle='#e24b4a';g.setLineDash([4,4]);g.beginPath();g.moveTo(x,a.top);g.lineTo(x,a.bottom);g.stroke();
- g.fillStyle='#e24b4a';g.font='10px sans-serif';g.fillText('старт',x+4,a.top+10);g.restore();}}}};
-function chart(id,sets){{new Chart(document.getElementById(id),{{type:'line',plugins:[startLine],
- data:{{labels:L,datasets:sets.map(s=>({{label:s.label,data:s.data,borderColor:s.color,backgroundColor:s.color,borderWidth:2,pointRadius:2,tension:.3}}))}},
- options:{{responsive:true,maintainAspectRatio:false,plugins:{{legend:{{display:false}},tooltip:{{mode:'index',intersect:false}}}},
- scales:{{x:{{grid:{{display:false}},ticks:{{color:tk,font:{{size:10}},maxTicksLimit:12,maxRotation:0}}}},
- y:{{min:0,grid:{{color:'#e1e0d9',lineWidth:.5}},ticks:{{color:tk,font:{{size:11}},maxTicksLimit:5,precision:0}},border:{{display:false}}}}}}}}}});}}
-const E={ds("entries")}, V={ds("visitors")}, C={ds("clicks")};
-document.getElementById('leg').innerHTML=E.map(s=>`<span><span class="dot" style="background:${{s.color}}"></span>${{s.label}}</span>`).join('');
-chart('c1',E); chart('c2',V); chart('c3',C);
-</script></body></html>"""
+</body></html>"""
     print(f"✓ {write_page('pilot', html)} [{TRAFFIC}]  days={len(days)}")
 
 
