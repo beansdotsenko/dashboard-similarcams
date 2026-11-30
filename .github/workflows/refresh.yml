@@ -47,6 +47,13 @@ jobs:
           python sm_behavior.py
           TRAFFIC=all python sm_behavior.py
 
+      - name: Pilot (pilot.html)
+        env:
+          PILOT_START: ${{ vars.PILOT_START }}
+        run: |
+          python sm_pilot.py
+          TRAFFIC=all python sm_pilot.py
+
       - name: Commit & push
         run: |
           git config user.name "github-actions[bot]"
