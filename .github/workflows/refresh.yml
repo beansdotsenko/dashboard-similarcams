@@ -42,6 +42,11 @@ jobs:
           python sm_compare.py
           TRAFFIC=all python sm_compare.py
 
+      - name: Behavior (behavior.html)
+        run: |
+          python sm_behavior.py
+          TRAFFIC=all python sm_behavior.py
+
       - name: Commit & push
         run: |
           git config user.name "github-actions[bot]"
