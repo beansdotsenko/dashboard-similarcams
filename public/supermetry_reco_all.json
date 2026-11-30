@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-11-30T16:38:53+00:00",
+  "updated_at": "2026-11-30T16:46:57+00:00",
   "yesterday": {
     "from": "2026-11-29",
     "to": "2026-11-29",
@@ -17,93 +17,53 @@
       "dism": 725,
       "suppr": 11171,
       "all": 0,
-      "prov": 0,
+      "prov": 16,
       "model": 133,
       "v": 2
     },
     "offline": {
-      "shown": 64184,
-      "dism": 1121,
-      "suppr": 1630,
+      "shown": 0,
+      "dism": 0,
+      "suppr": 0,
       "all": 0,
-      "prov": 0,
-      "model": 174,
+      "prov": 15,
+      "model": 0,
       "v": 2
     },
     "prev": {
-      "shown": 4167,
-      "dism": 1787,
-      "suppr": 12222,
-      "all": 41,
-      "prov": 0,
-      "model": 338,
+      "shown": 0,
+      "dism": 0,
+      "suppr": 0,
+      "all": 0,
+      "prov": 35,
+      "model": 0,
       "v": 2
     },
-    "brands": [
+    "brands": [],
+    "brands_model": [
       [
         "bongacams",
-        8
+        104
       ],
       [
         "stripchat",
-        7
-      ],
-      [
-        "streamate",
-        6
+        71
       ],
       [
         "camsoda",
-        5
+        55
       ],
       [
         "chaturbate",
-        2
+        39
       ],
       [
-        "myfreecams",
-        2
-      ],
-      [
-        "livejasmin",
-        1
+        "streamate",
+        38
       ]
     ],
-    "brands_model": [],
-    "reasons": [
-      [
-        "session_cap",
-        7532
-      ],
-      [
-        "min_gap",
-        2735
-      ],
-      [
-        "weekly_cap",
-        1364
-      ],
-      [
-        "quick_dismiss",
-        833
-      ],
-      [
-        "converted",
-        283
-      ],
-      [
-        "bot",
-        54
-      ]
-    ],
-    "ab": {
-      "b": {
-        "shown": 33029
-      },
-      "a": {
-        "shown": 32715
-      }
-    },
+    "reasons": [],
+    "ab": {},
     "triggers": [
       [
         "dwell",
@@ -123,30 +83,30 @@
     "from": "2026-11-23",
     "to": "2026-11-29",
     "all": {
-      "shown": 74740,
-      "dism": 5394,
-      "suppr": 37108,
-      "all": 113,
+      "shown": 0,
+      "dism": 0,
+      "suppr": 0,
+      "all": 0,
       "prov": 91,
-      "model": 947,
+      "model": 0,
       "v": 2
     },
     "online": {
-      "shown": 0,
-      "dism": 0,
-      "suppr": 0,
+      "shown": 4786,
+      "dism": 2197,
+      "suppr": 32740,
       "all": 0,
-      "prov": 33,
-      "model": 0,
+      "prov": 0,
+      "model": 402,
       "v": 2
     },
     "offline": {
-      "shown": 0,
-      "dism": 0,
-      "suppr": 0,
+      "shown": 69954,
+      "dism": 3197,
+      "suppr": 4368,
       "all": 0,
-      "prov": 58,
-      "model": 0,
+      "prov": 0,
+      "model": 545,
       "v": 2
     },
     "prev": {
@@ -158,63 +118,52 @@
       "model": 0,
       "v": 2
     },
-    "brands": [],
-    "brands_model": [
-      [
-        "bongacams",
-        305
-      ],
-      [
-        "stripchat",
-        237
-      ],
+    "brands": [
       [
         "camsoda",
-        166
+        28
+      ],
+      [
+        "bongacams",
+        27
       ],
       [
         "streamate",
-        120
+        13
+      ],
+      [
+        "stripchat",
+        12
       ],
       [
         "chaturbate",
-        119
+        4
+      ],
+      [
+        "myfreecams",
+        4
+      ],
+      [
+        "livejasmin",
+        3
       ]
     ],
-    "reasons": [
+    "brands_model": [],
+    "reasons": [],
+    "ab": {},
+    "triggers": [
       [
-        "session_cap",
-        22572
+        "dwell",
+        72228
       ],
       [
-        "min_gap",
-        9477
+        "exit_intent",
+        1741
       ],
       [
-        "weekly_cap",
-        2555
-      ],
-      [
-        "quick_dismiss",
-        1662
-      ],
-      [
-        "converted",
-        784
-      ],
-      [
-        "bot",
-        58
+        "return_from_background",
+        771
       ]
-    ],
-    "ab": {
-      "b": {
-        "shown": 37547
-      },
-      "a": {
-        "shown": 37193
-      }
-    },
-    "triggers": []
+    ]
   }
 }
