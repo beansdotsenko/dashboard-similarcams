@@ -154,7 +154,7 @@ table{{width:100%;border-collapse:collapse;}} th{{padding:0 8px 7px;font-size:10
 @media(max-width:900px){{.g4{{grid-template-columns:1fr 1fr;}}}} @media(max-width:640px){{.g2{{grid-template-columns:1fr;}}}}
 </style>{gate_script()}</head><body>
 <div class="hdr"><h1>similarcams.com · поведение <span style="font-weight:400;color:#898781;">7 дней ({d0:%d.%m} – {yd:%d.%m})</span></h1>
-<span class="meta">обновлено: {updated} · <a href="index.html">основной дашборд</a> · <a href="reco.html">RecoDrawer</a> · <a href="compare.html">Сравнения</a></span></div>
+<span class="meta">обновлено: {updated} · <a href="index.html">основной дашборд</a> · <a href="reco.html">RecoDrawer</a> · <a href="compare.html">Сравнения</a> · <a href="pilot.html">Пилот</a></span></div>
 
 <div class="sec">1 · Заглушка 18+ и согласие на cookies</div>
 <div class="g4">
