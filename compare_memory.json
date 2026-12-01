@@ -136,19 +136,24 @@
       "actions": 0
     },
     "2026-11-27": {
-      "visitors": 0,
+      "visitors": 57,
       "partner": 282,
-      "actions": 0
+      "actions": 598
     },
     "2026-11-28": {
-      "visitors": 0,
+      "visitors": 38,
       "partner": 2055,
-      "actions": 0
+      "actions": 1506
     },
     "2026-11-29": {
-      "visitors": 0,
+      "visitors": 37,
       "partner": 312,
-      "actions": 0
+      "actions": 854
+    },
+    "2026-11-30": {
+      "visitors": 36,
+      "partner": 962,
+      "actions": 740
     }
   }
 }
