@@ -161,7 +161,8 @@ def day_tables(mem, days):
                         f'{"<br><span class=stl>старт</span>" if d == start else ""}</th>' for d in shown)
     tables = ""
     for loc, lname in LOCALES:
-        for m, mname in (("entries", "входы" + (" из поиска" if TRAFFIC != "all" else "")), ("clicks", "💰 клики")):
+        for m, mname in (("entries", "входы" + (" из поиска" if TRAFFIC != "all" else "")),
+                         ("cards", "клики по моделям"), ("clicks", "💰 клики на партнёров")):
             body = ""
             for key, title, color, pages in GROUPS:
                 pilot = key != "ctrl" and loc == ""
@@ -180,10 +181,13 @@ def day_tables(mem, days):
               '<button data-k="loc" data-v="RU">RU · без изменений</button>'
               '<span class="lbl2" style="margin-left:14px;">Показатель:</span>'
               '<button data-k="m" data-v="entries" class="on">входы</button>'
+              '<button data-k="m" data-v="cards">клики по моделям</button>'
               '<button data-k="m" data-v="clicks">💰 клики на партнёров</button></div>')
     note = ('<div class="sub"><span class="sw"></span> жёлтым — пилот (английские страницы с новым текстом). '
             'RU-версии и BongaCams — без изменений, для сравнения. Каждая колонка — один день; '
-            '«сред./день» — среднее по показанным дням.'
+            '«сред./день» — среднее по показанным дням. На теговых страницах нет ссылок на площадки, '
+            'поэтому для них смотри «клики по моделям» (переход с листинга в профиль); '
+            '«клики на партнёров» есть только на страницах «площадка × пол» (кнопка в шапке).'
             + (' Красная колонка — день старта пилота.' if start else '') + '</div>')
     return switch + tables + note
 
