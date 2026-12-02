@@ -17,9 +17,9 @@ import json
 import os
 from datetime import date, datetime, timedelta
 
-from sm_main import TRAFFIC, TZ, breakdown, gate_script, mem_path, num, sparkline, timeseries, write_page
+from sm_main import TRAFFIC, TZ, breakdown, gate_script, mem_path, num, timeseries, write_page
 
-PILOT_START = os.environ.get("PILOT_START", "").strip()       # e.g. 2026-11-28; empty = no marker
+PILOT_START = os.environ.get("PILOT_START", "").strip() or "2026-11-30"   # new EN texts went live
 DATA_START = date(2026, 11, 27)                                # first full day in Supermetry
 REFRESH_DAYS = 3                                               # always re-fetch the last N days
 
@@ -136,52 +136,60 @@ def grp(mem, pages, d_from, d_to, metric, locale=None):
     return sum(loc_sum(mem, b, d_from, d_to, metric, locale) for b in pages)
 
 
-def page_table(mem, days, cur, prev):
-    """Pilot = English versions of the tag and platform pages (new text). RU versions and BongaCams = untouched."""
-    (c0, c1), (p0, p1) = cur, prev
-    ent = "входы" + (" из поиска" if TRAFFIC != "all" else "")
+SHOW_DAYS = 14   # day columns in the table (most recent)
 
-    def cells(bases, loc, pilot, link=None):
-        e = sum(loc_sum(mem, b, c0, c1, "entries", loc) for b in bases)
-        ep = sum(loc_sum(mem, b, p0, p1, "entries", loc) for b in bases)
-        c = sum(loc_sum(mem, b, c0, c1, "clicks", loc) for b in bases)
-        cls = "tdr pil" if pilot else "tdr"
-        num_html = (f'<a href="https://similarcams.com{loc}{link}" target="_blank" rel="noopener" style="color:#0b0b0b;">'
-                    f'<b>{e:,}</b></a>') if link else f"<b>{e:,}</b>"
-        return (f'<td class="{cls}">{num_html}</td><td class="{cls}">{delta_html(e, ep)}</td>'
-                f'<td class="{cls}" style="color:#c27c0e;">{c:,}</td>')
 
-    def spark(bases, loc, color):
-        return sparkline([sum(mem["days"].get(d, {}).get(loc + b, {}).get("entries", 0) for b in bases) for d in days],
-                         color, 18, 70)
+def day_tables(mem, days):
+    """Four tables (EN/RU × входы/клики): one row per page, one column per day."""
+    shown = days[-SHOW_DAYS:]
+    start = PILOT_START
 
-    body = ""
-    for key, title, color, pages in GROUPS:
-        pilot = key != "ctrl"
-        tag = ('<span class="badge">пилот: EN</span>' if pilot else '<span class="badge ctl">контроль</span>')
-        body += f'<tr><td colspan="9" class="grp" style="color:{color};">{title} {tag}</td></tr>'
-        for b in sorted(pages, key=lambda x: -loc_sum(mem, x, c0, c1, "entries", "")):
-            body += (f'<tr><td class="tdl">{b}</td>{cells([b], "", pilot, b)}{cells([b], "/ru", False, b)}'
-                     f'<td class="tdr">{spark([b], "", color if pilot else "#888780")}</td>'
-                     f'<td class="tdr">{spark([b], "/ru", "#c0bfba")}</td></tr>')
-        body += (f'<tr class="tot"><td class="tdl">Итого по группе</td>{cells(pages, "", pilot)}{cells(pages, "/ru", False)}'
-                 f'<td class="tdr">{spark(pages, "", color if pilot else "#888780")}</td>'
-                 f'<td class="tdr">{spark(pages, "/ru", "#c0bfba")}</td></tr>')
-    return (f'<div style="overflow-x:auto;"><table class="pt"><thead>'
-            f'<tr><th></th><th colspan="3" class="hpil">EN /cams/… · новый текст в пилотных группах</th>'
-            f'<th colspan="3" class="hru">RU /ru/cams/… · текст не менялся</th><th>EN по дням</th><th>RU по дням</th></tr>'
-            f'<tr><th style="text-align:left;">страница</th><th>{ent} 7д</th><th>Δ</th><th>💰 клики</th>'
-            f'<th>{ent} 7д</th><th>Δ</th><th>💰 клики</th><th></th><th></th></tr>'
-            f'</thead><tbody>{body}</tbody></table></div>'
-            f'<div class="sub"><span class="sw"></span> жёлтым — пилот: английские страницы, где поменяли текст. '
-            f'Всё остальное (RU-версии тех же страниц и BongaCams) — без изменений, для сравнения. '
-            f'Δ — к предыдущим 7 дням. Число входов — ссылка на страницу.</div>')
+    def val(base, loc, d, m):
+        return mem["days"].get(d, {}).get(loc + base, {}).get(m, 0)
+
+    def row_cells(bases, loc, m, pilot):
+        out, vals = "", []
+        for d in shown:
+            v = sum(val(b, loc, d, m) for b in bases)
+            vals.append(v)
+            cls = "tdr" + (" pil" if pilot else "") + (" st" if d == start else "")
+            out += f'<td class="{cls}">{v if v else "<span class=z>0</span>"}</td>'
+        avg = sum(vals) / len(vals) if vals else 0
+        return out + f'<td class="tdr avg">{avg:.1f}</td>'
+
+    head_days = "".join(f'<th class="{"st" if d == start else ""}">{d[8:10]}.{d[5:7]}'
+                        f'{"<br><span class=stl>старт</span>" if d == start else ""}</th>' for d in shown)
+    tables = ""
+    for loc, lname in LOCALES:
+        for m, mname in (("entries", "входы" + (" из поиска" if TRAFFIC != "all" else "")), ("clicks", "💰 клики")):
+            body = ""
+            for key, title, color, pages in GROUPS:
+                pilot = key != "ctrl" and loc == ""
+                tag = ('<span class="badge">пилот</span>' if pilot
+                       else '<span class="badge ctl">без изменений</span>')
+                body += f'<tr><td colspan="{len(shown) + 2}" class="grp" style="color:{color};">{title} {tag}</td></tr>'
+                for b in sorted(pages, key=lambda x: -sum(val(x, loc, d, "entries") for d in shown)):
+                    body += (f'<tr><td class="tdl"><a href="https://similarcams.com{loc}{b}" target="_blank" '
+                             f'rel="noopener">{loc}{b}</a></td>{row_cells([b], loc, m, pilot)}</tr>')
+                body += f'<tr class="tot"><td class="tdl">Итого по группе</td>{row_cells(pages, loc, m, pilot)}</tr>'
+            tables += (f'<div class="tw" data-loc="{lname}" data-m="{m}" style="display:none;"><div style="overflow-x:auto;">'
+                       f'<table class="pt"><thead><tr><th style="text-align:left;">страница · {lname} · {mname} по дням</th>'
+                       f'{head_days}<th>сред./день</th></tr></thead><tbody>{body}</tbody></table></div></div>')
+    switch = ('<div class="sw2"><span class="lbl2">Язык:</span>'
+              '<button data-k="loc" data-v="EN" class="on">EN · пилот</button>'
+              '<button data-k="loc" data-v="RU">RU · без изменений</button>'
+              '<span class="lbl2" style="margin-left:14px;">Показатель:</span>'
+              '<button data-k="m" data-v="entries" class="on">входы</button>'
+              '<button data-k="m" data-v="clicks">💰 клики на партнёров</button></div>')
+    note = ('<div class="sub"><span class="sw"></span> жёлтым — пилот (английские страницы с новым текстом). '
+            'RU-версии и BongaCams — без изменений, для сравнения. Каждая колонка — один день; '
+            '«сред./день» — среднее по показанным дням.'
+            + (' Красная колонка — день старта пилота.' if start else '') + '</div>')
+    return switch + tables + note
 
 
 def write_html(mem, yd):
     days = sorted(d for d in mem["days"] if d <= yd.isoformat())
-    cur = (yd - timedelta(days=6), yd)
-    prev = (yd - timedelta(days=13), yd - timedelta(days=7))
     updated = datetime.now(TZ).strftime("%d.%m.%Y %H:%M МСК")
     start_note = (f'старт пилота: <b>{PILOT_START}</b>' if PILOT_START
                   else 'дата старта пилота не задана: добавь секрет/переменную PILOT_START=ГГГГ-ММ-ДД')
@@ -205,7 +213,12 @@ body{{background:#f1efe8;color:#0b0b0b;padding:20px 24px;max-width:1150px;margin
 table{{width:100%;border-collapse:collapse;}} th{{padding:0 8px 7px;font-size:10px;font-weight:700;color:#898781;text-align:right;border-bottom:1.5px solid #d5d4cd;white-space:nowrap;}}
 .tdl{{padding:5px 8px 5px 0;font-size:11px;border-bottom:.5px solid #eeeee8;white-space:nowrap;}}
 .tdr{{padding:5px 6px;font-size:11px;text-align:right;white-space:nowrap;border-bottom:.5px solid #eeeee8;}}
-.grp{{padding:14px 0 5px;font-size:11px;font-weight:700;}} .pt{{min-width:760px;}}
+.grp{{padding:14px 0 5px;font-size:11px;font-weight:700;}} .pt{{min-width:560px;}}
+.z{{color:#d5d4cd;}} .avg{{font-weight:700;color:#52514e;border-left:1px solid #e1e0d9;}}
+th.st,td.st{{box-shadow:inset 2px 0 0 #e24b4a;}} .stl{{color:#e24b4a;font-size:9px;}}
+.sw2{{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:12px;}} .lbl2{{font-size:11px;color:#898781;}}
+.sw2 button{{font-size:12px;padding:5px 11px;border:1px solid #d5d4cd;background:#fff;border-radius:7px;cursor:pointer;color:#52514e;}}
+.sw2 button.on{{background:#0b0b0b;color:#fff;border-color:#0b0b0b;}}
 .pil{{background:#fff4cf;}} .hpil{{text-align:center;color:#8a6a00;background:#fff4cf;border-radius:6px 6px 0 0;}}
 .hru{{text-align:center;color:#898781;}} .tot td{{font-weight:700;border-bottom:1.5px solid #d5d4cd;}}
 .badge{{font-size:10px;font-weight:700;background:#fff4cf;color:#8a6a00;border-radius:5px;padding:2px 7px;margin-left:6px;}}
@@ -219,8 +232,15 @@ table{{width:100%;border-collapse:collapse;}} th{{padding:0 8px 7px;font-size:10
 <b>Контроль</b> — те же страницы на русском (/ru, текст не трогали) и BongaCams (текст не менялся).
 Если пилот растёт быстрее контроля — эффект от текстов, а не от сезона. · {start_note} · история с {days[0] if days else "—"}</div>
 
-<div class="sec">По страницам · последние 7 дней ({cur[0]:%d.%m} – {cur[1]:%d.%m}) против предыдущих 7</div>
-<div class="card">{page_table(mem, days, cur, prev)}</div>
+<div class="sec">По страницам · по дням</div>
+<div class="card">{day_tables(mem, days)}</div>
+<script>
+const st={{loc:'EN',m:'entries'}};
+function show(){{document.querySelectorAll('.tw').forEach(t=>t.style.display=(t.dataset.loc===st.loc&&t.dataset.m===st.m)?'':'none');
+ document.querySelectorAll('.sw2 button').forEach(b=>b.classList.toggle('on',st[b.dataset.k]===b.dataset.v));}}
+document.querySelectorAll('.sw2 button').forEach(b=>b.onclick=()=>{{st[b.dataset.k]=b.dataset.v;show();}});
+show();
+</script>
 
 </body></html>"""
     print(f"✓ {write_page('pilot', html)} [{TRAFFIC}]  days={len(days)}")
