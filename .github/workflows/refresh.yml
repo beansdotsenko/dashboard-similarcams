@@ -28,26 +28,31 @@ jobs:
           python-version: '3.11'
 
       - name: Main dashboard (index.html)
+        continue-on-error: true
         run: |
           python sm_main.py
           TRAFFIC=all python sm_main.py
 
       - name: RecoDrawer (reco.html)
+        continue-on-error: true
         run: |
           python sm_reco.py
           TRAFFIC=all python sm_reco.py
 
       - name: Compare pages (compare.html)
+        continue-on-error: true
         run: |
           python sm_compare.py
           TRAFFIC=all python sm_compare.py
 
       - name: Behavior (behavior.html)
+        continue-on-error: true
         run: |
           python sm_behavior.py
           TRAFFIC=all python sm_behavior.py
 
       - name: Pilot (pilot.html)
+        continue-on-error: true
         env:
           PILOT_START: ${{ vars.PILOT_START }}
         run: |
