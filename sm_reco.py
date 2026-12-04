@@ -22,7 +22,7 @@ import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from sm_main import PAGE_SFX, SRC_FILTERS, mem_path, write_page
+from sm_main import PAGE_SFX, SRC_FILTERS, fetch_json, mem_path, write_page
 
 BASE = os.environ["SUPERMETRY_URL"].strip().rstrip("/") + "/api/public/v1"
 KEY = os.environ["SUPERMETRY_KEY"].strip()
@@ -71,12 +71,7 @@ def breakdown(dimension, filters, d_from, d_to, metrics=("events", "visits")):
         # Cloudflare blocks the default "Python-urllib" user agent (error 1010)
         "User-Agent": "Mozilla/5.0 (compatible; similarcams-dashboard/1.0; +https://github.com)",
     })
-    try:
-        with urllib.request.urlopen(req, timeout=60) as r:
-            data = json.load(r)
-    except urllib.error.HTTPError as e:
-        print(f"  ⚠ {e.code} {dimension} {filters}: {e.read().decode(errors='replace')[:300]}")
-        return {}
+    data = fetch_json(req, f"{dimension} {filters}")
     rows = data.get("rows") if isinstance(data, dict) else data
     out = {}
     for row in rows or []:
