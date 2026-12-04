@@ -11,6 +11,7 @@ Env vars (GitHub Actions secrets):
 Writes public/index.html and dashboard_memory.json (daily history, 90 days).
 """
 import json
+import time
 import os
 import sys
 import urllib.error
@@ -86,13 +87,24 @@ def call(path, params, all_traffic=False):
     url = f"{BASE}{path}?{urllib.parse.urlencode(q)}"
     req = urllib.request.Request(url, headers={"Authorization": f"Bearer {KEY}",
                                                "Accept": "application/json", "User-Agent": UA})
-    try:
-        with urllib.request.urlopen(req, timeout=90) as r:
-            return json.load(r)
-    except urllib.error.HTTPError as e:
-        print(f"  ⚠ {e.code} {path} {params}: {e.read().decode(errors='replace')[:300]}")
-    except Exception as e:
-        print(f"  ⚠ {type(e).__name__} {path}: {e}")
+    return fetch_json(req, f"{path} {params}")
+
+
+def fetch_json(req, what="", attempts=3, timeout=90):
+    """GET with retries: Supermetry sometimes answers slowly; one slow reply must not break the whole run."""
+    for i in range(1, attempts + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            body = e.read().decode(errors="replace")[:300]
+            print(f"  ⚠ {e.code} {what}: {body}")
+            if e.code < 500 and e.code != 429:
+                return {}                       # client error: retrying won't help
+        except Exception as e:                  # timeout, connection reset, bad JSON...
+            print(f"  ⚠ {type(e).__name__} {what} (попытка {i}/{attempts}): {e}")
+        if i < attempts:
+            time.sleep(5 * i)
     return {}
 
 
