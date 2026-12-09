@@ -109,6 +109,17 @@
    "cr_unique": 428,
    "reco_shown": 1892,
    "note": ""
+  },
+  "2026-12-09": {
+   "visitors": 6337,
+   "visits": 6677,
+   "pps": 8.58,
+   "bounce": 1.7,
+   "ctr": 5.9,
+   "cr_events": 614,
+   "cr_unique": 374,
+   "reco_shown": 2029,
+   "note": ""
   }
  },
  "model_rankings": {
@@ -4131,7 +4142,8 @@
     "profile_vis": 3,
     "stats_vis": 0
    }
-  ]
+  ],
+  "2026-12-09": []
  },
  "shorts_rankings": {
   "2026-11-29": [
@@ -5153,7 +5165,8 @@
     "model": "TWOLOVEsX",
     "vis": 12
    }
-  ]
+  ],
+  "2026-12-09": []
  },
  "country_daily": {
   "2026-11-29": [
@@ -5674,6 +5687,58 @@
     "country": "BR",
     "vis": 98,
     "pct": 1.8
+   }
+  ],
+  "2026-12-09": [
+   {
+    "country": "IN",
+    "vis": 1326,
+    "pct": 20.9
+   },
+   {
+    "country": "US",
+    "vis": 1273,
+    "pct": 20.1
+   },
+   {
+    "country": "RU",
+    "vis": 398,
+    "pct": 6.3
+   },
+   {
+    "country": "DE",
+    "vis": 349,
+    "pct": 5.5
+   },
+   {
+    "country": "NL",
+    "vis": 200,
+    "pct": 3.2
+   },
+   {
+    "country": "CO",
+    "vis": 142,
+    "pct": 2.2
+   },
+   {
+    "country": "BR",
+    "vis": 137,
+    "pct": 2.2
+   },
+   {
+    "country": "FR",
+    "vis": 130,
+    "pct": 2.1
+   },
+   {
+    "country": "UA",
+    "vis": 129,
+    "pct": 2.0
+   },
+   {
+    "country": "IT",
+    "vis": 123,
+    "pct": 1.9
    }
   ]
  },
