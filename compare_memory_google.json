@@ -196,9 +196,14 @@
       "actions": 81
     },
     "2026-12-09": {
-      "visitors": 10,
+      "visitors": 11,
       "partner": 0,
       "actions": 1414
+    },
+    "2026-12-10": {
+      "visitors": 10,
+      "partner": 0,
+      "actions": 0
     }
   }
 }
