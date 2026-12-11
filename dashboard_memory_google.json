@@ -131,6 +131,17 @@
    "cr_unique": 314,
    "reco_shown": 1648,
    "note": ""
+  },
+  "2026-12-11": {
+   "visitors": 7300,
+   "visits": 7664,
+   "pps": 7.96,
+   "bounce": 1.8,
+   "ctr": 6.5,
+   "cr_events": 790,
+   "cr_unique": 471,
+   "reco_shown": 2907,
+   "note": ""
   }
  },
  "model_rankings": {
@@ -4556,7 +4567,8 @@
     "profile_vis": 0,
     "stats_vis": 0
    }
-  ]
+  ],
+  "2026-12-11": []
  },
  "shorts_rankings": {
   "2026-11-29": [
@@ -5681,7 +5693,8 @@
     "model": "Priyabhabhicpl",
     "vis": 12
    }
-  ]
+  ],
+  "2026-12-11": []
  },
  "country_daily": {
   "2026-11-29": [
@@ -6305,6 +6318,58 @@
    {
     "country": "BR",
     "vis": 85,
+    "pct": 1.9
+   }
+  ],
+  "2026-12-11": [
+   {
+    "country": "US",
+    "vis": 2079,
+    "pct": 28.5
+   },
+   {
+    "country": "IN",
+    "vis": 1144,
+    "pct": 15.7
+   },
+   {
+    "country": "RU",
+    "vis": 381,
+    "pct": 5.2
+   },
+   {
+    "country": "DE",
+    "vis": 347,
+    "pct": 4.8
+   },
+   {
+    "country": "NL",
+    "vis": 235,
+    "pct": 3.2
+   },
+   {
+    "country": "BR",
+    "vis": 171,
+    "pct": 2.3
+   },
+   {
+    "country": "CO",
+    "vis": 165,
+    "pct": 2.3
+   },
+   {
+    "country": "FR",
+    "vis": 161,
+    "pct": 2.2
+   },
+   {
+    "country": "UA",
+    "vis": 156,
+    "pct": 2.1
+   },
+   {
+    "country": "JP",
+    "vis": 139,
     "pct": 1.9
    }
   ]
