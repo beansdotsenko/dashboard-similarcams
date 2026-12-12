@@ -361,21 +361,21 @@
       "v": 2
     },
     "2026-12-10": {
-      "shown": 0,
-      "dism": 0,
-      "suppr": 0,
-      "all": 0,
-      "prov": 0,
-      "model": 0,
+      "shown": 1648,
+      "dism": 619,
+      "suppr": 2920,
+      "all": 12,
+      "prov": 14,
+      "model": 120,
       "v": 2
     },
     "2026-12-11": {
-      "shown": 0,
-      "dism": 0,
-      "suppr": 0,
-      "all": 0,
-      "prov": 0,
-      "model": 0,
+      "shown": 2904,
+      "dism": 926,
+      "suppr": 4389,
+      "all": 13,
+      "prov": 19,
+      "model": 183,
       "v": 2
     }
   }

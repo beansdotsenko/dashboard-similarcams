@@ -166,14 +166,14 @@
    "note": ""
   },
   "2026-12-11": {
-   "visitors": 10513,
-   "visits": 11460,
-   "pps": 9.67,
+   "visitors": 10512,
+   "visits": 11459,
+   "pps": 9.74,
    "bounce": 2.1,
-   "ctr": 6.7,
-   "cr_events": 1321,
-   "cr_unique": 700,
-   "reco_shown": 3841,
+   "ctr": 6.6,
+   "cr_events": 1309,
+   "cr_unique": 697,
+   "reco_shown": 3835,
    "note": ""
   }
  },

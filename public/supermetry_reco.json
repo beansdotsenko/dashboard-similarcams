@@ -1,42 +1,42 @@
 {
-  "updated_at": "2026-12-12T00:22:03+00:00",
+  "updated_at": "2026-12-12T12:29:57+00:00",
   "yesterday": {
     "from": "2026-12-11",
     "to": "2026-12-11",
     "all": {
-      "shown": 0,
-      "dism": 0,
-      "suppr": 0,
-      "all": 0,
-      "prov": 0,
-      "model": 0,
+      "shown": 2904,
+      "dism": 926,
+      "suppr": 4389,
+      "all": 13,
+      "prov": 19,
+      "model": 183,
       "v": 2
     },
     "online": {
-      "shown": 0,
-      "dism": 0,
-      "suppr": 0,
+      "shown": 697,
+      "dism": 312,
+      "suppr": 3763,
       "all": 0,
-      "prov": 0,
-      "model": 0,
+      "prov": 2,
+      "model": 38,
       "v": 2
     },
     "offline": {
-      "shown": 0,
-      "dism": 0,
-      "suppr": 0,
+      "shown": 2207,
+      "dism": 614,
+      "suppr": 626,
       "all": 0,
-      "prov": 0,
-      "model": 0,
+      "prov": 17,
+      "model": 145,
       "v": 2
     },
     "prev": {
-      "shown": 0,
-      "dism": 0,
-      "suppr": 0,
-      "all": 0,
-      "prov": 0,
-      "model": 0,
+      "shown": 1648,
+      "dism": 619,
+      "suppr": 2920,
+      "all": 12,
+      "prov": 14,
+      "model": 120,
       "v": 2
     },
     "brands": [
@@ -90,41 +90,41 @@
     "reasons": [
       [
         "session_cap",
-        3477
+        3376
       ],
       [
         "min_gap",
-        675
+        650
       ],
       [
         "weekly_cap",
-        304
+        270
       ],
       [
         "quick_dismiss",
-        50
+        48
       ],
       [
         "converted",
-        46
+        45
       ]
     ],
     "ab": {
       "b": {
-        "shown": 1461
+        "shown": 1460
       },
       "a": {
-        "shown": 1446
+        "shown": 1444
       }
     },
     "triggers": [
       [
         "dwell",
-        2496
+        2494
       ],
       [
         "exit_intent",
-        321
+        320
       ],
       [
         "return_from_background",
@@ -136,27 +136,27 @@
     "from": "2026-12-05",
     "to": "2026-12-11",
     "all": {
-      "shown": 15729,
-      "dism": 5725,
-      "suppr": 25897,
+      "shown": 15726,
+      "dism": 5724,
+      "suppr": 25734,
       "all": 71,
       "prov": 124,
       "model": 1103,
       "v": 2
     },
     "online": {
-      "shown": 4361,
-      "dism": 1846,
-      "suppr": 22188,
+      "shown": 4359,
+      "dism": 1845,
+      "suppr": 22027,
       "all": 0,
       "prov": 28,
       "model": 342,
       "v": 2
     },
     "offline": {
-      "shown": 11368,
+      "shown": 11367,
       "dism": 3879,
-      "suppr": 3709,
+      "suppr": 3707,
       "all": 0,
       "prov": 96,
       "model": 761,
@@ -230,41 +230,41 @@
     "reasons": [
       [
         "session_cap",
-        18969
+        18868
       ],
       [
         "min_gap",
-        3129
+        3104
       ],
       [
         "weekly_cap",
-        2775
+        2741
       ],
       [
         "converted",
-        534
+        533
       ],
       [
         "quick_dismiss",
-        490
+        488
       ]
     ],
     "ab": {
       "b": {
-        "shown": 7954
+        "shown": 7953
       },
       "a": {
-        "shown": 7775
+        "shown": 7773
       }
     },
     "triggers": [
       [
         "dwell",
-        13205
+        13203
       ],
       [
         "exit_intent",
-        1899
+        1898
       ],
       [
         "return_from_background",

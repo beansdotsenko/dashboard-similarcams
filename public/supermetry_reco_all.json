@@ -1,30 +1,30 @@
 {
-  "updated_at": "2026-12-11T21:28:54+00:00",
+  "updated_at": "2026-12-12T12:32:56+00:00",
   "yesterday": {
     "from": "2026-12-11",
     "to": "2026-12-11",
     "all": {
-      "shown": 3841,
-      "dism": 1403,
-      "suppr": 10796,
+      "shown": 3835,
+      "dism": 1401,
+      "suppr": 10558,
       "all": 16,
       "prov": 27,
       "model": 272,
       "v": 2
     },
     "online": {
-      "shown": 1216,
-      "dism": 598,
-      "suppr": 9547,
+      "shown": 1213,
+      "dism": 596,
+      "suppr": 9315,
       "all": 0,
       "prov": 6,
       "model": 97,
       "v": 2
     },
     "offline": {
-      "shown": 2625,
+      "shown": 2622,
       "dism": 805,
-      "suppr": 1249,
+      "suppr": 1243,
       "all": 0,
       "prov": 21,
       "model": 175,
@@ -90,23 +90,23 @@
     "reasons": [
       [
         "session_cap",
-        6719
+        6578
       ],
       [
         "min_gap",
-        1949
+        1916
       ],
       [
         "weekly_cap",
-        1203
+        1149
       ],
       [
         "quick_dismiss",
-        607
+        598
       ],
       [
         "converted",
-        311
+        310
       ],
       [
         "bot",
@@ -115,20 +115,20 @@
     ],
     "ab": {
       "a": {
-        "shown": 1927
+        "shown": 1923
       },
       "b": {
-        "shown": 1914
+        "shown": 1912
       }
     },
     "triggers": [
       [
         "dwell",
-        3202
+        3197
       ],
       [
         "exit_intent",
-        472
+        471
       ],
       [
         "return_from_background",
@@ -140,29 +140,29 @@
     "from": "2026-12-05",
     "to": "2026-12-11",
     "all": {
-      "shown": 22193,
-      "dism": 9087,
-      "suppr": 65795,
+      "shown": 22187,
+      "dism": 9085,
+      "suppr": 65557,
       "all": 122,
       "prov": 179,
       "model": 1642,
       "v": 2
     },
     "online": {
-      "shown": 7699,
-      "dism": 3716,
-      "suppr": 57695,
+      "shown": 7696,
+      "dism": 3714,
+      "suppr": 57463,
       "all": 0,
-      "prov": 56,
+      "prov": 0,
       "model": 672,
       "v": 2
     },
     "offline": {
-      "shown": 14494,
+      "shown": 14491,
       "dism": 5371,
-      "suppr": 8100,
+      "suppr": 8094,
       "all": 0,
-      "prov": 123,
+      "prov": 0,
       "model": 970,
       "v": 2
     },
@@ -234,23 +234,23 @@
     "reasons": [
       [
         "session_cap",
-        38847
+        38706
       ],
       [
         "min_gap",
-        13576
+        13543
       ],
       [
         "weekly_cap",
-        8508
+        8454
       ],
       [
         "quick_dismiss",
-        2794
+        2785
       ],
       [
         "converted",
-        1996
+        1995
       ],
       [
         "bot",
@@ -259,20 +259,20 @@
     ],
     "ab": {
       "a": {
-        "shown": 11120
+        "shown": 11116
       },
       "b": {
-        "shown": 11073
+        "shown": 11071
       }
     },
     "triggers": [
       [
         "dwell",
-        18210
+        18205
       ],
       [
         "exit_intent",
-        2822
+        2821
       ],
       [
         "return_from_background",
