@@ -1,9 +1,36 @@
 {
-  "updated_at": "2026-12-14T08:41:06+00:00",
+  "updated_at": "2026-12-15T03:24:09+00:00",
   "yesterday": {
-    "from": "2026-12-13",
-    "to": "2026-12-13",
+    "from": "2026-12-14",
+    "to": "2026-12-14",
     "all": {
+      "shown": 3393,
+      "dism": 1203,
+      "suppr": 9466,
+      "all": 15,
+      "prov": 27,
+      "model": 188,
+      "v": 2
+    },
+    "online": {
+      "shown": 1008,
+      "dism": 500,
+      "suppr": 8422,
+      "all": 0,
+      "prov": 6,
+      "model": 88,
+      "v": 2
+    },
+    "offline": {
+      "shown": 2385,
+      "dism": 703,
+      "suppr": 1044,
+      "all": 0,
+      "prov": 21,
+      "model": 100,
+      "v": 2
+    },
+    "prev": {
       "shown": 4144,
       "dism": 1484,
       "suppr": 11275,
@@ -12,89 +39,54 @@
       "model": 256,
       "v": 2
     },
-    "online": {
-      "shown": 1299,
-      "dism": 617,
-      "suppr": 10058,
-      "all": 0,
-      "prov": 12,
-      "model": 106,
-      "v": 2
-    },
-    "offline": {
-      "shown": 2845,
-      "dism": 867,
-      "suppr": 1217,
-      "all": 0,
-      "prov": 18,
-      "model": 150,
-      "v": 2
-    },
-    "prev": {
-      "shown": 2430,
-      "dism": 930,
-      "suppr": 7184,
-      "all": 13,
-      "prov": 19,
-      "model": 153,
-      "v": 2
-    },
     "brands": [
       [
         "camsoda",
-        9
+        14
       ],
       [
         "stripchat",
-        8
-      ],
-      [
-        "streamate",
         6
       ],
       [
         "bongacams",
-        4
+        5
       ],
       [
-        "jerkmate",
+        "streamate",
         2
-      ],
-      [
-        "chaturbate",
-        1
       ]
     ],
     "brands_model": [
       [
         "bongacams",
-        80
-      ],
-      [
-        "streamate",
-        50
-      ],
-      [
-        "chaturbate",
-        49
+        57
       ],
       [
         "stripchat",
         43
       ],
       [
+        "chaturbate",
+        33
+      ],
+      [
         "camsoda",
-        34
+        28
+      ],
+      [
+        "streamate",
+        27
       ]
     ],
     "reasons": [
       [
         "session_cap",
-        7091
+        5715
       ],
       [
         "min_gap",
-        2356
+        1911
       ],
       [
         "weekly_cap",
@@ -102,148 +94,144 @@
       ],
       [
         "quick_dismiss",
-        311
+        440
       ],
       [
         "converted",
-        269
-      ],
-      [
-        "bot",
-        10
+        162
       ]
     ],
     "ab": {
-      "a": {
-        "shown": 2077
-      },
       "b": {
-        "shown": 2067
+        "shown": 1717
+      },
+      "a": {
+        "shown": 1676
       }
     },
     "triggers": [
       [
         "dwell",
-        3493
+        2907
       ],
       [
         "exit_intent",
-        480
+        362
       ],
       [
         "return_from_background",
-        171
+        124
       ]
     ]
   },
   "week": {
-    "from": "2026-12-07",
-    "to": "2026-12-13",
+    "from": "2026-12-08",
+    "to": "2026-12-14",
     "all": {
-      "shown": 22476,
-      "dism": 8799,
-      "suppr": 64574,
-      "all": 122,
+      "shown": 22251,
+      "dism": 8513,
+      "suppr": 63006,
+      "all": 101,
       "prov": 0,
-      "model": 1601,
+      "model": 1514,
       "v": 2
     },
     "online": {
-      "shown": 7450,
-      "dism": 3611,
-      "suppr": 56853,
+      "shown": 7168,
+      "dism": 3513,
+      "suppr": 55518,
       "all": 0,
       "prov": 0,
-      "model": 611,
+      "model": 597,
       "v": 2
     },
     "offline": {
-      "shown": 15026,
-      "dism": 5188,
-      "suppr": 7721,
+      "shown": 15083,
+      "dism": 5000,
+      "suppr": 7488,
       "all": 0,
       "prov": 0,
-      "model": 990,
+      "model": 917,
       "v": 2
     },
     "prev": {
-      "shown": 23789,
-      "dism": 10133,
-      "suppr": 69558,
-      "all": 127,
-      "prov": 266,
-      "model": 1759,
+      "shown": 23370,
+      "dism": 9906,
+      "suppr": 69115,
+      "all": 136,
+      "prov": 242,
+      "model": 1718,
       "v": 2
     },
     "brands": [],
     "brands_model": [
       [
         "bongacams",
-        481
+        456
       ],
       [
         "stripchat",
-        349
-      ],
-      [
-        "camsoda",
-        269
-      ],
-      [
-        "streamate",
-        252
+        337
       ],
       [
         "chaturbate",
         250
+      ],
+      [
+        "streamate",
+        249
+      ],
+      [
+        "camsoda",
+        222
       ]
     ],
     "reasons": [
       [
         "session_cap",
-        38568
+        37654
       ],
       [
         "min_gap",
-        12901
+        12823
       ],
       [
         "weekly_cap",
-        8350
+        8083
       ],
       [
         "quick_dismiss",
-        2571
+        2586
       ],
       [
         "converted",
-        2088
+        1768
       ],
       [
         "bot",
-        96
+        92
       ]
     ],
     "ab": {
       "a": {
-        "shown": 11369
+        "shown": 11227
       },
       "b": {
-        "shown": 11107
+        "shown": 11024
       }
     },
     "triggers": [
       [
         "dwell",
-        18605
+        18579
       ],
       [
         "exit_intent",
-        2819
+        2686
       ],
       [
         "return_from_background",
-        1052
+        986
       ]
     ]
   }
