@@ -197,6 +197,17 @@
    "cr_unique": 104,
    "reco_shown": 420,
    "note": ""
+  },
+  "2026-12-17": {
+   "visitors": 8654,
+   "visits": 9053,
+   "pps": 7.5,
+   "bounce": 1.1,
+   "ctr": 6.5,
+   "cr_events": 877,
+   "cr_unique": 561,
+   "reco_shown": 3283,
+   "note": ""
   }
  },
  "model_rankings": {
@@ -7034,7 +7045,8 @@
     "profile_vis": 0,
     "stats_vis": 0
    }
-  ]
+  ],
+  "2026-12-17": []
  },
  "shorts_rankings": {
   "2026-11-29": [
@@ -8771,7 +8783,8 @@
     "model": "Nasty-Doctor",
     "vis": 6
    }
-  ]
+  ],
+  "2026-12-17": []
  },
  "country_daily": {
   "2026-11-29": [
@@ -9708,6 +9721,58 @@
     "country": "IT",
     "vis": 22,
     "pct": 1.8
+   }
+  ],
+  "2026-12-17": [
+   {
+    "country": "US",
+    "vis": 1898,
+    "pct": 21.9
+   },
+   {
+    "country": "IN",
+    "vis": 1601,
+    "pct": 18.5
+   },
+   {
+    "country": "DE",
+    "vis": 445,
+    "pct": 5.1
+   },
+   {
+    "country": "RU",
+    "vis": 389,
+    "pct": 4.5
+   },
+   {
+    "country": "NL",
+    "vis": 259,
+    "pct": 3.0
+   },
+   {
+    "country": "UA",
+    "vis": 223,
+    "pct": 2.6
+   },
+   {
+    "country": "BR",
+    "vis": 202,
+    "pct": 2.3
+   },
+   {
+    "country": "CO",
+    "vis": 186,
+    "pct": 2.1
+   },
+   {
+    "country": "JP",
+    "vis": 181,
+    "pct": 2.1
+   },
+   {
+    "country": "FR",
+    "vis": 179,
+    "pct": 2.1
    }
   ]
  },
