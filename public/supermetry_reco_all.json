@@ -1,225 +1,224 @@
 {
-  "updated_at": "2026-12-19T13:06:49+00:00",
+  "updated_at": "2026-12-21T16:57:09+00:00",
   "yesterday": {
-    "from": "2026-12-18",
-    "to": "2026-12-18",
+    "from": "2026-12-20",
+    "to": "2026-12-20",
     "all": {
-      "shown": 214,
-      "dism": 95,
-      "suppr": 584,
-      "all": 1,
-      "prov": 2,
-      "model": 10,
+      "shown": 2023,
+      "dism": 773,
+      "suppr": 4827,
+      "all": 14,
+      "prov": 0,
+      "model": 161,
       "v": 2
     },
     "online": {
-      "shown": 98,
-      "dism": 48,
-      "suppr": 531,
+      "shown": 0,
+      "dism": 0,
+      "suppr": 0,
       "all": 0,
-      "prov": 1,
-      "model": 9,
+      "prov": 0,
+      "model": 0,
       "v": 2
     },
     "offline": {
-      "shown": 116,
-      "dism": 47,
-      "suppr": 53,
+      "shown": 0,
+      "dism": 0,
+      "suppr": 0,
       "all": 0,
-      "prov": 1,
-      "model": 1,
+      "prov": 0,
+      "model": 0,
       "v": 2
     },
     "prev": {
-      "shown": 4528,
-      "dism": 1847,
-      "suppr": 11559,
-      "all": 28,
-      "prov": 33,
-      "model": 264,
+      "shown": 4509,
+      "dism": 1645,
+      "suppr": 10123,
+      "all": 10,
+      "prov": 51,
+      "model": 258,
       "v": 2
     },
-    "brands": [
-      [
-        "camsoda",
-        1
-      ],
-      [
-        "stripchat",
-        1
-      ]
-    ],
+    "brands": [],
     "brands_model": [
       [
-        "camsoda",
-        3
-      ],
-      [
-        "chaturbate",
-        3
-      ],
-      [
         "stripchat",
-        3
+        59
       ],
       [
         "bongacams",
-        1
+        35
+      ],
+      [
+        "camsoda",
+        24
+      ],
+      [
+        "chaturbate",
+        22
+      ],
+      [
+        "streamate",
+        21
       ]
     ],
     "reasons": [
       [
         "session_cap",
-        421
+        3024
       ],
       [
         "min_gap",
-        86
+        872
       ],
       [
         "weekly_cap",
-        57
+        527
       ],
       [
         "quick_dismiss",
-        12
+        320
       ],
       [
         "converted",
-        8
+        60
+      ],
+      [
+        "bot",
+        24
       ]
     ],
     "ab": {
-      "b": {
-        "shown": 112
-      },
       "a": {
-        "shown": 102
+        "shown": 1029
+      },
+      "b": {
+        "shown": 994
       }
     },
     "triggers": [
       [
         "dwell",
-        172
+        1719
       ],
       [
         "exit_intent",
-        33
+        206
       ],
       [
         "return_from_background",
-        9
+        98
       ]
     ]
   },
   "week": {
-    "from": "2026-12-12",
-    "to": "2026-12-18",
+    "from": "2026-12-14",
+    "to": "2026-12-20",
     "all": {
-      "shown": 18357,
-      "dism": 6882,
-      "suppr": 49086,
-      "all": 103,
+      "shown": 18315,
+      "dism": 6886,
+      "suppr": 45577,
+      "all": 94,
       "prov": 0,
-      "model": 1105,
+      "model": 1115,
       "v": 2
     },
     "online": {
-      "shown": 5634,
-      "dism": 2747,
-      "suppr": 43612,
+      "shown": 0,
+      "dism": 0,
+      "suppr": 0,
       "all": 0,
       "prov": 0,
-      "model": 449,
+      "model": 0,
       "v": 2
     },
     "offline": {
-      "shown": 12723,
-      "dism": 4135,
-      "suppr": 5474,
+      "shown": 0,
+      "dism": 0,
+      "suppr": 0,
       "all": 0,
       "prov": 0,
-      "model": 656,
+      "model": 0,
       "v": 2
     },
     "prev": {
-      "shown": 22187,
-      "dism": 9085,
-      "suppr": 65557,
+      "shown": 22476,
+      "dism": 8799,
+      "suppr": 64574,
       "all": 122,
       "prov": 0,
-      "model": 1642,
+      "model": 1601,
       "v": 2
     },
     "brands": [],
     "brands_model": [
       [
         "bongacams",
-        335
+        302
       ],
       [
         "stripchat",
-        247
-      ],
-      [
-        "chaturbate",
-        204
+        297
       ],
       [
         "camsoda",
-        166
+        190
+      ],
+      [
+        "chaturbate",
+        181
       ],
       [
         "streamate",
-        153
+        145
       ]
     ],
     "reasons": [
       [
         "session_cap",
-        30153
+        27778
       ],
       [
         "min_gap",
-        10390
+        9424
       ],
       [
         "weekly_cap",
-        5610
+        5495
       ],
       [
         "quick_dismiss",
-        1757
+        2000
       ],
       [
         "converted",
-        1119
+        827
       ],
       [
         "bot",
-        57
+        53
       ]
     ],
     "ab": {
-      "a": {
-        "shown": 9193
-      },
       "b": {
-        "shown": 9164
+        "shown": 9210
+      },
+      "a": {
+        "shown": 9105
       }
     },
     "triggers": [
       [
         "dwell",
-        15486
+        15569
       ],
       [
         "exit_intent",
-        2090
+        1962
       ],
       [
         "return_from_background",
-        781
+        784
       ]
     ]
   }
