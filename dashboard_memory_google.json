@@ -241,6 +241,17 @@
    "cr_unique": 204,
    "reco_shown": 1316,
    "note": ""
+  },
+  "2026-12-23": {
+   "visitors": 1,
+   "visits": 1,
+   "pps": 1.0,
+   "bounce": 0.0,
+   "ctr": 0.0,
+   "cr_events": 0,
+   "cr_unique": 0,
+   "reco_shown": 0,
+   "note": ""
   }
  },
  "model_rankings": {
@@ -8285,7 +8296,8 @@
     "profile_vis": 0,
     "stats_vis": 0
    }
-  ]
+  ],
+  "2026-12-23": []
  },
  "shorts_rankings": {
   "2026-11-29": [
@@ -10329,7 +10341,8 @@
     "model": "DreamFor_America",
     "vis": 9
    }
-  ]
+  ],
+  "2026-12-23": []
  },
  "country_daily": {
   "2026-11-29": [
@@ -11474,6 +11487,13 @@
     "country": "BR",
     "vis": 63,
     "pct": 1.7
+   }
+  ],
+  "2026-12-23": [
+   {
+    "country": "PH",
+    "vis": 1,
+    "pct": 100.0
    }
   ]
  },

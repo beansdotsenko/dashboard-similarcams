@@ -274,6 +274,17 @@
    "cr_unique": 331,
    "reco_shown": 1795,
    "note": ""
+  },
+  "2026-12-23": {
+   "visitors": 1,
+   "visits": 2,
+   "pps": 1.5,
+   "bounce": 0.0,
+   "ctr": 0.0,
+   "cr_events": 0,
+   "cr_unique": 0,
+   "reco_shown": 0,
+   "note": ""
   }
  },
  "model_rankings": {
@@ -9934,7 +9945,8 @@
     "profile_vis": 0,
     "stats_vis": 0
    }
-  ]
+  ],
+  "2026-12-23": []
  },
  "shorts_rankings": {
   "2026-11-26": [],
@@ -12385,7 +12397,8 @@
     "model": "Naughty_Kayra",
     "vis": 17
    }
-  ]
+  ],
+  "2026-12-23": []
  },
  "country_daily": {
   "2026-11-26": [
@@ -13646,6 +13659,13 @@
     "country": "IT",
     "vis": 128,
     "pct": 2.1
+   }
+  ],
+  "2026-12-23": [
+   {
+    "country": "PH",
+    "vis": 1,
+    "pct": 100.0
    }
   ]
  },
