@@ -138,97 +138,97 @@
     "2026-11-27": {
       "visitors": 0,
       "partner": 0,
-      "actions": 598
+      "actions": 0
     },
     "2026-11-28": {
       "visitors": 0,
       "partner": 0,
-      "actions": 1506
+      "actions": 0
     },
     "2026-11-29": {
       "visitors": 0,
       "partner": 0,
-      "actions": 854
+      "actions": 0
     },
     "2026-11-30": {
       "visitors": 0,
       "partner": 0,
-      "actions": 740
+      "actions": 0
     },
     "2026-12-01": {
       "visitors": 0,
       "partner": 0,
-      "actions": 146
+      "actions": 0
     },
     "2026-12-02": {
       "visitors": 0,
       "partner": 0,
-      "actions": 426
+      "actions": 0
     },
     "2026-12-03": {
       "visitors": 0,
       "partner": 0,
-      "actions": 369
+      "actions": 0
     },
     "2026-12-04": {
       "visitors": 0,
       "partner": 0,
-      "actions": 98
+      "actions": 0
     },
     "2026-12-05": {
       "visitors": 0,
       "partner": 0,
-      "actions": 838
+      "actions": 0
     },
     "2026-12-06": {
       "visitors": 0,
       "partner": 0,
-      "actions": 201
+      "actions": 0
     },
     "2026-12-07": {
       "visitors": 0,
       "partner": 0,
-      "actions": 1604
+      "actions": 0
     },
     "2026-12-08": {
       "visitors": 0,
       "partner": 0,
-      "actions": 152
+      "actions": 0
     },
     "2026-12-09": {
       "visitors": 0,
       "partner": 0,
-      "actions": 1450
+      "actions": 0
     },
     "2026-12-10": {
       "visitors": 0,
       "partner": 0,
-      "actions": 181
+      "actions": 0
     },
     "2026-12-11": {
       "visitors": 0,
       "partner": 0,
-      "actions": 694
+      "actions": 0
     },
     "2026-12-12": {
       "visitors": 0,
       "partner": 0,
-      "actions": 36
+      "actions": 0
     },
     "2026-12-13": {
       "visitors": 0,
       "partner": 0,
-      "actions": 54
+      "actions": 0
     },
     "2026-12-14": {
       "visitors": 0,
       "partner": 0,
-      "actions": 146
+      "actions": 0
     },
     "2026-12-15": {
       "visitors": 0,
       "partner": 0,
-      "actions": 259
+      "actions": 0
     },
     "2026-12-16": {
       "visitors": 0,
@@ -238,7 +238,7 @@
     "2026-12-17": {
       "visitors": 0,
       "partner": 0,
-      "actions": 887
+      "actions": 0
     },
     "2026-12-18": {
       "visitors": 0,
@@ -248,22 +248,22 @@
     "2026-12-19": {
       "visitors": 0,
       "partner": 0,
-      "actions": 125
+      "actions": 0
     },
     "2026-12-20": {
       "visitors": 0,
       "partner": 0,
-      "actions": 59
+      "actions": 0
     },
     "2026-12-21": {
       "visitors": 0,
       "partner": 0,
-      "actions": 132
+      "actions": 0
     },
     "2026-12-22": {
       "visitors": 0,
       "partner": 0,
-      "actions": 1306
+      "actions": 0
     },
     "2026-12-23": {
       "visitors": 0,
@@ -273,7 +273,12 @@
     "2026-12-24": {
       "visitors": 0,
       "partner": 0,
-      "actions": 649
+      "actions": 0
+    },
+    "2026-12-25": {
+      "visitors": 0,
+      "partner": 0,
+      "actions": 0
     }
   }
 }
