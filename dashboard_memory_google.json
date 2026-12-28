@@ -263,6 +263,17 @@
    "cr_unique": 532,
    "reco_shown": 2746,
    "note": ""
+  },
+  "2026-12-27": {
+   "visitors": 11,
+   "visits": 12,
+   "pps": 0.58,
+   "bounce": 25.0,
+   "ctr": 0.0,
+   "cr_events": 0,
+   "cr_unique": 0,
+   "reco_shown": 1,
+   "note": ""
   }
  },
  "model_rankings": {
@@ -8710,6 +8721,24 @@
     "profile_vis": 0,
     "stats_vis": 0
    }
+  ],
+  "2026-12-27": [
+   {
+    "gender": "female",
+    "platform": "camsoda",
+    "model": "nycdiamond",
+    "vis": 1,
+    "profile_vis": 0,
+    "stats_vis": 0
+   },
+   {
+    "gender": "female",
+    "platform": "stripchat",
+    "model": "XFever",
+    "vis": 1,
+    "profile_vis": 0,
+    "stats_vis": 0
+   }
   ]
  },
  "shorts_rankings": {
@@ -10857,7 +10886,8 @@
     "model": "queenryan",
     "vis": 11
    }
-  ]
+  ],
+  "2026-12-27": []
  },
  "country_daily": {
   "2026-11-29": [
@@ -12061,6 +12091,48 @@
     "country": "TW",
     "vis": 140,
     "pct": 1.9
+   }
+  ],
+  "2026-12-27": [
+   {
+    "country": "US",
+    "vis": 4,
+    "pct": 36.4
+   },
+   {
+    "country": "BY",
+    "vis": 1,
+    "pct": 9.1
+   },
+   {
+    "country": "CZ",
+    "vis": 1,
+    "pct": 9.1
+   },
+   {
+    "country": "DE",
+    "vis": 1,
+    "pct": 9.1
+   },
+   {
+    "country": "FI",
+    "vis": 1,
+    "pct": 9.1
+   },
+   {
+    "country": "IT",
+    "vis": 1,
+    "pct": 9.1
+   },
+   {
+    "country": "MY",
+    "vis": 1,
+    "pct": 9.1
+   },
+   {
+    "country": "TR",
+    "vis": 1,
+    "pct": 9.1
    }
   ]
  },
